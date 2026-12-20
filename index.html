@@ -1,205 +1,305 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>mariobruno.dev // Code Mode 💻</title>
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Fira Code', 'Courier New', monospace; }
-        
-        /*Permite rolar a página verticalmente sem travar a altura */
-        body { 
-            background-color: #080b10; 
-            color: #c9d1d9; 
-            display: flex; 
-            min-height: 100vh; 
-            perspective: 1000px; 
-            overflow-x: hidden; /* Evita rolar para os lados na página toda */
-        }
-        
-        /* Lado Esquerdo: O Editor de Código */
-        .editor { 
-            width: 55%; 
-            background: #0d1117; 
-            padding: 40px; 
-            border-right: 1px solid #21262d; 
-            overflow-x: auto; /* Permite scroll horizontal no código se necessário */
-        }
-        .line { display: flex; margin-bottom: 6px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
-        .num { width: 30px; color: #484f58; user-select: none; text-align: right; margin-right: 20px; flex-shrink: 0; }
-        .comment { color: #8b949e; font-style: italic; }
-        .selector { color: #ff7b72; }
-        .prop { color: #79c0ff; }
-        .val { color: #a5d6ff; }
-        
-        /* Lado Direito: O Resultado do Design (Fundo Tech com Nebulosa) */
-        .preview { 
-            width: 45%; 
-            display: flex; 
-            flex-direction: column; 
-            justify-content: center; 
-            align-items: center; 
-            background: radial-gradient(circle at 80% 20%, #2e1065 0%, transparent 45%),
-                        radial-gradient(circle at 20% 80%, #04352b 0%, transparent 50%),
-                        #080b10; 
-            padding: 40px; 
-            position: relative; 
-        }
-        .preview::before { 
-            content: ''; 
-            position: absolute; 
-            top: 0; 
-            left: 0; 
-            width: 100%; 
-            height: 100%; 
-            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px); 
-            background-size: 24px 24px; 
-            opacity: 0.5; 
-        }
-        
-        /* Card Glassmorphism com Efeito 3D */
-        .card { 
-            background: rgba(13, 17, 23, 0.65); 
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.12); 
-            padding: 35px; 
-            border-radius: 20px; 
-            width: 100%; 
-            max-width: 390px; 
-            z-index: 10; 
-            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15);
-            
-            /* Animação de Entrada */
-            opacity: 0;
-            transform: translateY(20px);
-            animation: surgirSuave 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            animation-delay: 0.2s;
-            
-            /* Efeito 3D */
-            transform-style: preserve-3d;
-            transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mariobruno.dev // Code Mode</title>
+  <style>
+    :root {
+      --bg: #080b10;
+      --editor-bg: #0d1117;
+      --border: #21262d;
+      --text: #c9d1d9;
+      --muted: #94a3b8;
+      --accent: #4ade80;
+      --glass-tint: rgba(13, 17, 23, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --mx: 50%;
+      --my: 20%;
+    }
 
-        @keyframes surgirSuave {
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        h1 { font-size: 24px; color: #ffffff; margin-bottom: 12px; font-family: sans-serif; font-weight: 700; transform: translateZ(30px); letter-spacing: -0.5px; }
-        p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin-bottom: 16px; font-family: sans-serif; transform: translateZ(20px); }
-        
-        .btn-group {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            margin-top: 20px;
-        }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
 
-        /* 🟩 Botão Verde Claro e Translúcido */
-        .btn { 
-            display: block; 
-            text-align: center; 
-            background: rgba(74, 222, 128, 0.15); 
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            color: #4ade80; 
-            text-decoration: none; 
-            padding: 14px; 
-            border-radius: 10px; 
-            font-weight: bold; 
-            font-family: sans-serif; 
-            font-size: 14px; 
-            transition: 0.3s; 
-            transform: translateZ(35px); 
-            border: 1px solid rgba(74, 222, 128, 0.3); 
-            box-shadow: 0 4px 12px rgba(74, 222, 128, 0.05);
-        }
-        .btn:hover { 
-            background: rgba(74, 222, 128, 0.25); 
-            border-color: rgba(74, 222, 128, 0.6);
-            box-shadow: 0 0 25px rgba(74, 222, 128, 0.2);
-            color: #ffffff; 
-            transform: translateZ(40px) scale(1.02);
-        }
+    html, body {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, "Fira Code", Menlo, Consolas, monospace;
+      overflow-x: clip;
+    }
 
-        /* AJUSTES PARA TELAS PEQUENAS (MOBILE) */
-        @media (max-width: 768px) { 
-            body { 
-                flex-direction: column; 
-            } 
-            
-            .editor { 
-                width: 100%; 
-                padding: 30px 16px 120px 16px; /* Espaço na parte inferior para o código não sumir atrás do card */
-                border-right: none;
-                border-bottom: 1px solid #21262d;
-            } 
-            
-            .preview { 
-                width: 100%; 
-                padding: 20px 16px 40px 16px;
-                background: transparent; /* Permite ver o efeito de sobreposição */
-                margin-top: -90px; /* Faz o card flutuar por cima do código */
-            } 
+    .shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100dvh;
+    }
 
-            .card {
-                max-width: 100%; /* Adapta ao tamanho do dispositivo móvel */
-            }
-        }
-    </style>
+    /* Editor */
+    .editor {
+      background: var(--editor-bg);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 16px 116px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .line {
+      display: flex;
+      font-size: 13.5px;
+      line-height: 1.6;
+      white-space: nowrap;
+      margin-bottom: 4px;
+    }
+
+    .num {
+      width: 28px;
+      margin-right: 16px;
+      text-align: right;
+      color: #484f58;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .comment { color: #8b949e; font-style: italic; }
+    .selector { color: #ff7b72; }
+    .prop { color: #79c0ff; }
+    .val { color: #a5d6ff; }
+
+    /* Preview + atmosfera */
+    .preview {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 0 16px 40px;
+      margin-top: -88px;
+    }
+
+    .preview::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at var(--mx) var(--my), rgba(74, 222, 128, 0.16), transparent 36%),
+        radial-gradient(circle at 82% 18%, rgba(124, 58, 237, 0.24), transparent 45%),
+        radial-gradient(circle at 18% 82%, rgba(4, 53, 43, 0.55), transparent 52%),
+        var(--bg);
+    }
+
+    /* Superfície estilo Liquid Glass (hold) */
+    .glass-card {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 400px;
+      padding: 28px;
+      border-radius: 24px;
+      background:
+        linear-gradient(165deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.02) 42%),
+        var(--glass-tint);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
+      transition: border-color 0.25s ease;
+      will-change: transform;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: #fff;
+    }
+
+    /* Badge (flow) */
+    .glass-badge {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(74, 222, 128, 0.14);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+
+    p {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Botão (press) */
+    .glass-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 16px;
+      border-radius: 14px;
+      text-decoration: none;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(74, 222, 128, 0.13);
+      border: 1px solid rgba(74, 222, 128, 0.32);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  background-color 0.22s ease,
+                  border-color 0.22s ease,
+                  color 0.22s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .glass-btn:hover,
+    .glass-btn:focus-visible {
+      color: #fff;
+      background: rgba(74, 222, 128, 0.24);
+      border-color: rgba(74, 222, 128, 0.65);
+      transform: translateY(-1px) scale(1.01);
+      outline: none;
+    }
+
+    .glass-btn:active {
+      transform: scale(0.97);
+    }
+
+    @media (min-width: 769px) {
+      .shell { flex-direction: row; }
+      .editor {
+        width: 55%;
+        border-bottom: 0;
+        border-right: 1px solid var(--border);
+        padding: 40px;
+      }
+      .preview {
+        width: 45%;
+        margin-top: 0;
+        padding: 40px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .glass-card, .glass-btn { transition: none; transform: none !important; }
+    }
+  </style>
 </head>
 <body>
+  <main class="shell">
+    <aside class="editor" aria-label="Código do portfólio">
+      <div class="line"><span class="num">1</span><span class="comment">/* CONSTRUINDO PORTFÓLIO */</span></div>
+      <div class="line"><span class="num">2</span><span class="selector">#mario-bruno</span> {</div>
+      <div class="line"><span class="num">3</span><span class="prop">&nbsp;&nbsp;foco-carreira</span>: <span class="val">"UX/UI, Design &amp; AI"</span>;</div>
+      <div class="line"><span class="num">4</span><span class="prop">&nbsp;&nbsp;stack-atual</span>: <span class="val">Figma, HTML5, CSS3</span>;</div>
+      <div class="line"><span class="num">5</span><span class="prop">&nbsp;&nbsp;status-atual</span>: <span class="val">"Estudando &amp; Codando"</span>;</div>
+      <div class="line"><span class="num">6</span><span class="prop">&nbsp;&nbsp;objetivo</span>: <span class="val">"Criar Soluções Criativas"</span>;</div>
+      <div class="line"><span class="num">7</span><span class="selector">}</span></div>
+      <div class="line"><span class="num">8</span></div>
+      <div class="line"><span class="num">9</span><span class="selector">.portfolio-status</span> {</div>
+      <div class="line"><span class="num">10</span><span class="prop">&nbsp;&nbsp;progresso</span>: <span class="val">14%</span>;</div>
+      <div class="line"><span class="num">11</span><span class="selector">}</span></div>
+    </aside>
 
-    <!-- LADO ESQUERDO: IDE -->
-    <div class="editor">
-        <div class="line"><span class="num">1</span><span class="comment">/* CONSTRUINDO PORTFÓLIO */</span></div>
-        <div class="line"><span class="num">2</span><span class="selector">#mario-bruno</span> {</div>
-        <div class="line"><span class="num">3</span><span class="prop">&nbsp;&nbsp;foco-carreira</span>: <span class="val">"UX/UI para Aplicativos"</span>;</div>
-        <div class="line"><span class="num">4</span><span class="prop">&nbsp;&nbsp;stack-atual</span>: <span class="val">Figma, HTML5, CSS3</span>;</div>
-        <div class="line"><span class="num">5</span><span class="prop">&nbsp;&nbsp;status-atual</span>: <span class="val">"Estudando & Codando"</span>;</div>
-        <div class="line"><span class="num">6</span><span class="prop">&nbsp;&nbsp;objetivo</span>: <span class="val">"Criar Soluções Criativas"</span>;</div>
-        <div class="line"><span class="num">7</span><span class="selector">}</span></div>
-        <div class="line"><span class="num">8</span></div>
-        <div class="line"><span class="num">9</span><span class="selector">.portfolio-status</span> {</div>
-        <div class="line"><span class="num">10</span><span class="prop">&nbsp;&nbsp;progresso</span>: <span class="val">14%</span>;</div>
-        <div class="line"><span class="num">11</span><span class="selector">}</span></div>
-    </div>
-
-    <!-- LADO DIREITO: INTERFACE -->
-    <div class="preview">
-        <div class="card" id="interactive-card">
-            <h1>mariobruno.dev 👋</h1>
-            <p>Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
-            
-            <div class="btn-group">
-                <a href="https://vlthorarios.mariobruno.dev/" target="_blank" rel="noopener noreferrer" class="btn">Projeto: VLT Horários 🚆</a>
-                <a href="https://canva.link/ok3sdg778nz5tbn" target="_blank" rel="noopener noreferrer" class="btn">Minha trajetória</a>
-                <a href="mailto:hello@mariobruno.dev" class="btn">Me mande um e-mail</a>
-            </div>
+    <section class="preview" aria-label="Prévia interativa">
+      <article class="glass-card" id="card">
+        <div class="card-top">
+          <h1>mariobruno.dev 👋</h1>
+          <span class="glass-badge">14%</span>
         </div>
-    </div>
+        <p>
+          Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão
+          final estará online! 🚀✨
+        </p>
+        <div class="btn-group">
+          <a class="glass-btn" href="https://vlthorarios.mariobruno.dev/" target="_blank" rel="noopener noreferrer">
+            Projeto: VLT Horários 🚆
+          </a>
+          <a class="glass-btn" href="https://canva.link/ok3sdg778nz5tbn" target="_blank" rel="noopener noreferrer">
+            Minha trajetória
+          </a>
+          <a class="glass-btn" href="mailto:hello@mariobruno.dev">
+            Me mande um e-mail
+          </a>
+        </div>
+      </article>
+    </section>
+  </main>
 
-    <!-- JAVASCRIPT PARA CALCULAR O EFEITO DE PRESSÃO 3D -->
-    <script>
-        const card = document.getElementById('interactive-card');
+  <script>
+    (() => {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const card = document.getElementById("card");
+      if (reduced || !card) return;
 
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width - 0.5;
-            const y = (e.clientY - rect.top) / rect.height - 0.5;
-            
-            const intensidade = 25; 
-            const rotateX = -y * intensidade;
-            const rotateY = x * intensidade;
-            
-            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(0.98)`;
-            card.style.boxShadow = `${-x * 30}px ${-y * 30}px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15)`;
-        });
+      let targetX = 0, targetY = 0, curX = 0, curY = 0;
+      let rafId = null;
 
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
-            card.style.boxShadow = '0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.1)';
-        });
-    </script>
+      const tick = () => {
+        curX += (targetX - curX) * 0.12;
+        curY += (targetY - curY) * 0.12;
+        card.style.setProperty("--tx", `${curX.toFixed(2)}px`);
+        card.style.setProperty("--ty", `${curY.toFixed(2)}px`);
+
+        if (Math.abs(targetX - curX) > 0.05 || Math.abs(targetY - curY) > 0.05) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = null;
+        }
+      };
+
+      const schedule = () => {
+        if (!rafId) rafId = requestAnimationFrame(tick);
+      };
+
+      window.addEventListener("pointermove", (e) => {
+        const xPct = (e.clientX / window.innerWidth) * 100;
+        const yPct = (e.clientY / window.innerHeight) * 100;
+        document.documentElement.style.setProperty("--mx", `${xPct.toFixed(1)}%`);
+        document.documentElement.style.setProperty("--my", `${yPct.toFixed(1)}%`);
+
+        const rect = card.getBoundingClientRect();
+        const dx = (e.clientX - (rect.left + rect.width / 2)) / rect.width;
+        const dy = (e.clientY - (rect.top + rect.height / 2)) / rect.height;
+        targetX = Math.max(-8, Math.min(8, dx * 10));
+        targetY = Math.max(-6, Math.min(6, dy * 8));
+        schedule();
+      }, { passive: true });
+
+      window.addEventListener("pointerleave", () => {
+        targetX = 0;
+        targetY = 0;
+        schedule();
+      });
+    })();
+  </script>
 </body>
 </html>
