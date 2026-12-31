@@ -7,23 +7,36 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Fira Code', 'Courier New', monospace; }
         
-        /*Permite rolar a página verticalmente sem travar a altura */
         body { 
             background-color: #080b10; 
             color: #c9d1d9; 
             display: flex; 
             min-height: 100vh; 
             perspective: 1000px; 
-            overflow-x: hidden; /* Evita rolar para os lados na página toda */
+            overflow-x: hidden;
+        }
+
+        /* CONTAINER ESQUERDO (Alterna entre Editor e PDF) */
+        .left-panel {
+            width: 55%;
+            position: relative;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.14), transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(74, 222, 128, 0.08), transparent 45%),
+                #0d1117;
+            border-right: 1px solid #21262d;
+            overflow: hidden;
+            min-height: 100vh;
+            z-index: 1;
         }
         
         /* Lado Esquerdo: O Editor de Código */
         .editor { 
-            width: 55%; 
-            background: #0d1117; 
+            width: 100%;
+            height: 100%;
             padding: 40px; 
-            border-right: 1px solid #21262d; 
-            overflow-x: auto; /* Permite scroll horizontal no código se necessário */
+            overflow-x: auto;
+            transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .line { display: flex; margin-bottom: 6px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
         .num { width: 30px; color: #484f58; user-select: none; text-align: right; margin-right: 20px; flex-shrink: 0; }
@@ -31,6 +44,114 @@
         .selector { color: #ff7b72; }
         .prop { color: #79c0ff; }
         .val { color: #a5d6ff; }
+
+        /* PAINEL DO PDF (Desliza por debaixo do card flutuante) */
+        .pdf-drawer {
+            position: absolute;
+            inset: 0;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+            z-index: 5;
+        }
+
+        .pdf-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 14px;
+            background: rgba(13, 17, 23, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            flex-shrink: 0;
+        }
+
+        .pdf-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #e2e8f0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pdf-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #4ade80;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
+            flex-shrink: 0;
+        }
+
+        .pdf-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .pdf-action-btn {
+            font-family: sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            color: #c9d1d9;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 8px;
+            padding: 6px 11px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .pdf-action-btn:hover {
+            color: #ffffff;
+            border-color: rgba(74, 222, 128, 0.55);
+            background: rgba(74, 222, 128, 0.16);
+        }
+
+        .pdf-stage {
+            flex: 1;
+            min-height: 0;
+            border-radius: 18px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            display: flex;
+        }
+
+        .pdf-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            border-radius: 12px;
+            background: #141923;
+        }
+
+        /* ESTADO ATIVO: Portfólio aberto */
+        body.portfolio-open .editor {
+            opacity: 0.12;
+            transform: translateX(-30px) scale(0.98);
+        }
+
+        body.portfolio-open .pdf-drawer {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
         
         /* Lado Direito: O Resultado do Design (Fundo Tech com Nebulosa) */
         .preview { 
@@ -44,39 +165,34 @@
                         #080b10; 
             padding: 40px; 
             position: relative; 
+            z-index: 10;
         }
         .preview::before { 
             content: ''; 
             position: absolute; 
-            top: 0; 
-            left: 0; 
-            width: 100%; 
-            height: 100%; 
+            inset: 0; 
             background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px); 
             background-size: 24px 24px; 
             opacity: 0.5; 
+            pointer-events: none;
         }
         
         /* Card Glassmorphism com Efeito 3D */
         .card { 
-            background: rgba(13, 17, 23, 0.65); 
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
+            background: rgba(13, 17, 23, 0.78); 
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             border: 1px solid rgba(255, 255, 255, 0.12); 
             padding: 35px; 
             border-radius: 20px; 
             width: 100%; 
             max-width: 390px; 
-            z-index: 10; 
+            z-index: 20; 
             box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15);
-            
-            /* Animação de Entrada */
             opacity: 0;
             transform: translateY(20px);
             animation: surgirSuave 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             animation-delay: 0.2s;
-            
-            /* Efeito 3D */
             transform-style: preserve-3d;
             transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
         }
@@ -86,7 +202,16 @@
         }
         
         h1 { font-size: 24px; color: #ffffff; margin-bottom: 12px; font-family: sans-serif; font-weight: 700; transform: translateZ(30px); letter-spacing: -0.5px; }
-        p { font-size: 14px; color: #94a3b8; line-height: 1.6; margin-bottom: 16px; font-family: sans-serif; transform: translateZ(20px); }
+        
+        #card-description { 
+            font-size: 14px; 
+            color: #94a3b8; 
+            line-height: 1.6; 
+            margin-bottom: 16px; 
+            font-family: sans-serif; 
+            transform: translateZ(20px); 
+            transition: opacity 0.25s ease;
+        }
         
         .btn-group {
             display: flex;
@@ -95,7 +220,7 @@
             margin-top: 20px;
         }
 
-        /* 🟩 Botão Verde Claro e Translúcido */
+        /* Botão Verde Claro e Translúcido */
         .btn { 
             display: block; 
             text-align: center; 
@@ -113,6 +238,7 @@
             transform: translateZ(35px); 
             border: 1px solid rgba(74, 222, 128, 0.3); 
             box-shadow: 0 4px 12px rgba(74, 222, 128, 0.05);
+            cursor: pointer;
         }
         .btn:hover { 
             background: rgba(74, 222, 128, 0.25); 
@@ -127,62 +253,123 @@
             body { 
                 flex-direction: column; 
             } 
-            
-            .editor { 
-                width: 100%; 
-                padding: 30px 16px 120px 16px; /* Espaço na parte inferior para o código não sumir atrás do card */
+
+            .left-panel {
+                width: 100%;
+                min-height: 56vh;
+                height: auto;
                 border-right: none;
                 border-bottom: 1px solid #21262d;
+                transition: min-height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            
+            .editor { 
+                padding: 30px 16px 120px 16px;
             } 
+
+            .pdf-drawer {
+                padding: 14px 12px 104px 12px;
+                transform: translateY(100%);
+            }
+
+            .pdf-stage {
+                padding: 6px;
+                border-radius: 16px;
+            }
+
+            .pdf-frame {
+                height: 58vh;
+            }
+
+            body.portfolio-open .left-panel {
+                min-height: 70vh;
+            }
+
+            body.portfolio-open .editor {
+                transform: translateY(-20px) scale(0.98);
+            }
+
+            body.portfolio-open .pdf-drawer {
+                transform: translateY(0);
+            }
             
             .preview { 
                 width: 100%; 
                 padding: 20px 16px 40px 16px;
-                background: transparent; /* Permite ver o efeito de sobreposição */
-                margin-top: -90px; /* Faz o card flutuar por cima do código */
+                background: transparent;
+                margin-top: -90px;
             } 
 
             .card {
-                max-width: 100%; /* Adapta ao tamanho do dispositivo móvel */
+                max-width: 100%;
             }
         }
     </style>
 </head>
 <body>
 
-    <!-- LADO ESQUERDO: IDE -->
-    <div class="editor">
-        <div class="line"><span class="num">1</span><span class="comment">/* CONSTRUINDO PORTFÓLIO */</span></div>
-        <div class="line"><span class="num">2</span><span class="selector">#mario-bruno</span> {</div>
-        <div class="line"><span class="num">3</span><span class="prop">&nbsp;&nbsp;foco-carreira</span>: <span class="val">"UX/UI para Aplicativos"</span>;</div>
-        <div class="line"><span class="num">4</span><span class="prop">&nbsp;&nbsp;stack-atual</span>: <span class="val">Figma, HTML5, CSS3</span>;</div>
-        <div class="line"><span class="num">5</span><span class="prop">&nbsp;&nbsp;status-atual</span>: <span class="val">"Estudando & Codando"</span>;</div>
-        <div class="line"><span class="num">6</span><span class="prop">&nbsp;&nbsp;objetivo</span>: <span class="val">"Criar Soluções Criativas"</span>;</div>
-        <div class="line"><span class="num">7</span><span class="selector">}</span></div>
-        <div class="line"><span class="num">8</span></div>
-        <div class="line"><span class="num">9</span><span class="selector">.portfolio-status</span> {</div>
-        <div class="line"><span class="num">10</span><span class="prop">&nbsp;&nbsp;progresso</span>: <span class="val">14%</span>;</div>
-        <div class="line"><span class="num">11</span><span class="selector">}</span></div>
+    <!-- LADO ESQUERDO (DESKTOP) / TOPO (MOBILE): IDE + PDF -->
+    <div class="left-panel">
+        <div class="editor">
+            <div class="line"><span class="num">1</span><span class="comment">/* CONSTRUINDO PORTFÓLIO */</span></div>
+            <div class="line"><span class="num">2</span><span class="selector">#mario-bruno</span> {</div>
+            <div class="line"><span class="num">3</span><span class="prop">&nbsp;&nbsp;foco-carreira</span>: <span class="val">"UX/UI para Aplicativos"</span>;</div>
+            <div class="line"><span class="num">4</span><span class="prop">&nbsp;&nbsp;stack-atual</span>: <span class="val">Figma, HTML5, CSS3</span>;</div>
+            <div class="line"><span class="num">5</span><span class="prop">&nbsp;&nbsp;status-atual</span>: <span class="val">"Estudando & Codando"</span>;</div>
+            <div class="line"><span class="num">6</span><span class="prop">&nbsp;&nbsp;objetivo</span>: <span class="val">"Criar Soluções Criativas"</span>;</div>
+            <div class="line"><span class="num">7</span><span class="selector">}</span></div>
+            <div class="line"><span class="num">8</span></div>
+            <div class="line"><span class="num">9</span><span class="selector">.portfolio-status</span> {</div>
+            <div class="line"><span class="num">10</span><span class="prop">&nbsp;&nbsp;progresso</span>: <span class="val">14%</span>;</div>
+            <div class="line"><span class="num">11</span><span class="selector">}</span></div>
+        </div>
+
+        <div class="pdf-drawer" id="pdf-drawer" aria-hidden="true">
+            <div class="pdf-toolbar">
+                <div class="pdf-badge">
+                    <span class="pdf-dot"></span>
+                    <span>portfolio.pdf</span>
+                </div>
+                <div class="pdf-actions">
+                    <a id="pdf-external-link" class="pdf-action-btn" href="./portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF</a>
+                    <button id="pdf-close-btn" class="pdf-action-btn" type="button">Fechar</button>
+                </div>
+            </div>
+            <div class="pdf-stage">
+                <iframe 
+                    class="pdf-frame"
+                    id="pdf-frame"
+                    title="Portfólio - Mario Bruno"
+                    data-src="./portfolio.pdf#view=FitH&toolbar=0&navpanes=0">
+                </iframe>
+            </div>
+        </div>
     </div>
 
-    <!-- LADO DIREITO: INTERFACE -->
+    <!-- LADO DIREITO (DESKTOP) / BASE (MOBILE): INTERFACE -->
     <div class="preview">
         <div class="card" id="interactive-card">
             <h1>mariobruno.dev 👋</h1>
-            <p>Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
+            <p id="card-description">Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
             
             <div class="btn-group">
-                <!-- <a href="https://vlthorarios.mariobruno.dev/" target="_blank" rel="noopener noreferrer" class="btn">Projeto: VLT Horários 🚆</a> -->
                 <a href="https://canva.link/ok3sdg778nz5tbn" target="_blank" rel="noopener noreferrer" class="btn">Currículo</a>
-                <a href="https://drive.google.com/file/d/1FEkpMxFi2ylaJETvieJ3xDyQQLYNPkH2/view?usp=sharing" target="_blank" rel="noopener noreferrer" class="btn">Portfólio</a>
+                <a href="/portfolio" id="portfolio-btn" class="btn">Portfólio</a>
                 <a href="mailto:hello@mariobruno.dev" class="btn">Me mande um e-mail</a>
             </div>
         </div>
     </div>
 
-    <!-- JAVASCRIPT PARA CALCULAR O EFEITO DE PRESSÃO 3D -->
     <script>
         const card = document.getElementById('interactive-card');
+        const portfolioBtn = document.getElementById('portfolio-btn');
+        const pdfCloseBtn = document.getElementById('pdf-close-btn');
+        const cardDescription = document.getElementById('card-description');
+        const pdfFrame = document.getElementById('pdf-frame');
+        const pdfDrawer = document.getElementById('pdf-drawer');
+
+        const TEXTO_INICIAL = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
+        const TEXTO_PORTFOLIO = 'meu portfolio';
 
         card.addEventListener('mousemove', (e) => {
             const rect = card.getBoundingClientRect();
@@ -201,6 +388,64 @@
             card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
             card.style.boxShadow = '0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.1)';
         });
+
+        function trocarTexto(novoTexto) {
+            cardDescription.style.opacity = '0';
+            setTimeout(() => {
+                cardDescription.textContent = novoTexto;
+                cardDescription.style.opacity = '1';
+            }, 220);
+        }
+
+        function atualizarUrl(caminho, estado) {
+            if (window.location.protocol === 'file:') return;
+            try {
+                if (window.location.pathname !== caminho) {
+                    window.history.pushState(estado, '', caminho);
+                }
+            } catch (_) {}
+        }
+
+        function definirEstadoPortfolio(abrir, deveAtualizarUrl = true) {
+            if (abrir) {
+                if (!pdfFrame.getAttribute('src')) {
+                    pdfFrame.setAttribute('src', pdfFrame.dataset.src);
+                }
+                document.body.classList.add('portfolio-open');
+                pdfDrawer.setAttribute('aria-hidden', 'false');
+                portfolioBtn.textContent = 'Fechar Portfólio';
+                trocarTexto(TEXTO_PORTFOLIO);
+                document.title = 'mariobruno.dev/portfolio';
+
+                if (deveAtualizarUrl) atualizarUrl('/portfolio', { portfolio: true });
+            } else {
+                document.body.classList.remove('portfolio-open');
+                pdfDrawer.setAttribute('aria-hidden', 'true');
+                portfolioBtn.textContent = 'Portfólio';
+                trocarTexto(TEXTO_INICIAL);
+                document.title = 'mariobruno.dev // Code Mode 💻';
+
+                if (deveAtualizarUrl) atualizarUrl('/', { portfolio: false });
+            }
+        }
+
+        portfolioBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const jaAberto = document.body.classList.contains('portfolio-open');
+            definirEstadoPortfolio(!jaAberto, true);
+        });
+
+        pdfCloseBtn.addEventListener('click', () => {
+            definirEstadoPortfolio(false, true);
+        });
+
+        window.addEventListener('popstate', () => {
+            definirEstadoPortfolio(window.location.pathname === '/portfolio', false);
+        });
+
+        if (window.location.pathname === '/portfolio') {
+            definirEstadoPortfolio(true, false);
+        }
     </script>
 </body>
 </html>
