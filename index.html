@@ -11,13 +11,18 @@
 
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Fira Code', 'Courier New', monospace; }
-        
-        body { 
-            background-color: #080b10; 
-            color: #c9d1d9; 
-            display: flex; 
-            min-height: 100vh; 
-            perspective: 1000px; 
+
+        :root {
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-drawer: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        body {
+            background-color: #080b10;
+            color: #c9d1d9;
+            display: flex;
+            min-height: 100vh;
+            perspective: 1100px;
             overflow-x: hidden;
         }
 
@@ -34,14 +39,15 @@
             min-height: 100vh;
             z-index: 1;
         }
-        
+
         /* Lado Esquerdo: O Editor de Código */
-        .editor { 
+        .editor {
             width: 100%;
             height: 100%;
-            padding: 40px; 
+            padding: 40px;
             overflow-x: auto;
-            transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+            transition: opacity 0.45s var(--ease-smooth), transform 0.65s var(--ease-drawer);
         }
         .line { display: flex; margin-bottom: 6px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
         .num { width: 30px; color: #484f58; user-select: none; text-align: right; margin-right: 20px; flex-shrink: 0; }
@@ -58,10 +64,11 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            transform: translateX(100%);
+            transform: translate3d(100%, 0, 0);
             opacity: 0;
             pointer-events: none;
-            transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+            will-change: transform, opacity;
+            transition: transform 0.72s var(--ease-drawer), opacity 0.45s var(--ease-smooth);
             z-index: 5;
         }
 
@@ -72,7 +79,7 @@
             gap: 12px;
             padding: 10px 16px;
             border-radius: 14px;
-            background: rgba(13, 17, 23, 0.72);
+            background: rgba(13, 17, 23, 0.74);
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
             border: 1px solid rgba(255, 255, 255, 0.12);
@@ -118,13 +125,17 @@
             padding: 6px 11px;
             text-decoration: none;
             cursor: pointer;
-            transition: 0.2s ease;
+            transition: color 0.2s var(--ease-smooth), border-color 0.2s var(--ease-smooth), background 0.2s var(--ease-smooth), transform 0.2s var(--ease-smooth);
         }
 
         .pdf-action-btn:hover {
             color: #ffffff;
             border-color: rgba(74, 222, 128, 0.55);
             background: rgba(74, 222, 128, 0.16);
+        }
+
+        .pdf-action-btn:active {
+            transform: scale(0.97);
         }
 
         .pdf-stage {
@@ -144,6 +155,7 @@
             width: 100%;
             height: 100%;
             overflow-y: auto;
+            scroll-behavior: smooth;
             display: flex;
             flex-direction: column;
             gap: 14px;
@@ -151,7 +163,7 @@
             padding: 8px;
         }
 
-        .pdf-status, .pdf-fallback {
+        .pdf-status {
             margin: auto;
             text-align: center;
             font-family: sans-serif;
@@ -160,78 +172,94 @@
             padding: 20px;
         }
 
+        .pdf-fallback {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pdf-fallback-frame {
+            width: 100%;
+            height: 100%;
+            min-height: 72vh;
+            border: none;
+            border-radius: 12px;
+            background: #141923;
+        }
+
         /* ESTADO ATIVO: Documento aberto */
         body.doc-open .editor {
             opacity: 0.12;
-            transform: translateX(-30px) scale(0.98);
+            transform: translate3d(-30px, 0, 0) scale(0.98);
         }
 
         body.doc-open .pdf-drawer {
-            transform: translateX(0);
+            transform: translate3d(0, 0, 0);
             opacity: 1;
             pointer-events: auto;
         }
-        
+
         /* Lado Direito: O Resultado do Design (Fundo Tech com Nebulosa) */
-        .preview { 
-            width: 45%; 
-            display: flex; 
-            flex-direction: column; 
-            justify-content: center; 
-            align-items: center; 
+        .preview {
+            width: 45%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
             background: radial-gradient(circle at 80% 20%, #2e1065 0%, transparent 45%),
                         radial-gradient(circle at 20% 80%, #04352b 0%, transparent 50%),
-                        #080b10; 
-            padding: 40px; 
-            position: relative; 
+                        #080b10;
+            padding: 40px;
+            position: relative;
             z-index: 10;
         }
-        .preview::before { 
-            content: ''; 
-            position: absolute; 
-            inset: 0; 
-            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px); 
-            background-size: 24px 24px; 
-            opacity: 0.5; 
+        .preview::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px);
+            background-size: 24px 24px;
+            opacity: 0.5;
             pointer-events: none;
         }
-        
+
         /* Card Glassmorphism com Efeito 3D */
-        .card { 
-            background: rgba(13, 17, 23, 0.78); 
+        .card {
+            background: rgba(13, 17, 23, 0.78);
             backdrop-filter: blur(18px);
             -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.12); 
-            padding: 35px; 
-            border-radius: 20px; 
-            width: 100%; 
-            max-width: 390px; 
-            z-index: 20; 
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 35px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 390px;
+            z-index: 20;
             box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15);
             opacity: 0;
-            transform: translateY(20px);
-            animation: surgirSuave 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            animation-delay: 0.2s;
+            transform: translate3d(0, 20px, 0);
+            animation: surgirSuave 0.9s var(--ease-drawer) forwards;
+            animation-delay: 0.15s;
             transform-style: preserve-3d;
-            transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+            will-change: transform, box-shadow;
         }
 
         @keyframes surgirSuave {
-            to { opacity: 1; transform: translateY(0); }
+            to { opacity: 1; transform: translate3d(0, 0, 0); }
         }
-        
+
         h1 { font-size: 24px; color: #ffffff; margin-bottom: 12px; font-family: sans-serif; font-weight: 700; transform: translateZ(30px); letter-spacing: -0.5px; }
-        
-        #card-description { 
-            font-size: 14px; 
-            color: #94a3b8; 
-            line-height: 1.6; 
-            margin-bottom: 16px; 
-            font-family: sans-serif; 
-            transform: translateZ(20px); 
-            transition: opacity 0.25s ease;
+
+        #card-description {
+            font-size: 14px;
+            color: #94a3b8;
+            line-height: 1.6;
+            margin-bottom: 16px;
+            font-family: sans-serif;
+            transform: translateZ(20px);
+            transition: opacity 0.22s var(--ease-smooth);
         }
-        
+
         .btn-group {
             display: flex;
             flex-direction: column;
@@ -240,38 +268,41 @@
         }
 
         /* Botão Verde Claro e Translúcido */
-        .btn { 
-            display: block; 
-            text-align: center; 
-            background: rgba(74, 222, 128, 0.15); 
+        .btn {
+            display: block;
+            text-align: center;
+            background: rgba(74, 222, 128, 0.15);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
-            color: #4ade80; 
-            text-decoration: none; 
-            padding: 14px; 
-            border-radius: 10px; 
-            font-weight: bold; 
-            font-family: sans-serif; 
-            font-size: 14px; 
-            transition: 0.3s; 
-            transform: translateZ(35px); 
-            border: 1px solid rgba(74, 222, 128, 0.3); 
+            color: #4ade80;
+            text-decoration: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-family: sans-serif;
+            font-size: 14px;
+            transform: translateZ(35px);
+            border: 1px solid rgba(74, 222, 128, 0.3);
             box-shadow: 0 4px 12px rgba(74, 222, 128, 0.05);
             cursor: pointer;
+            transition: background 0.25s var(--ease-smooth), border-color 0.25s var(--ease-smooth), box-shadow 0.25s var(--ease-smooth), color 0.25s var(--ease-smooth), transform 0.25s var(--ease-smooth);
         }
-        .btn:hover { 
-            background: rgba(74, 222, 128, 0.25); 
+        .btn:hover {
+            background: rgba(74, 222, 128, 0.25);
             border-color: rgba(74, 222, 128, 0.6);
             box-shadow: 0 0 25px rgba(74, 222, 128, 0.2);
-            color: #ffffff; 
+            color: #ffffff;
             transform: translateZ(40px) scale(1.02);
+        }
+        .btn:active {
+            transform: translateZ(32px) scale(0.985);
         }
 
         /* AJUSTES PARA TELAS PEQUENAS (MOBILE) */
-        @media (max-width: 768px) { 
-            body { 
-                flex-direction: column; 
-            } 
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
 
             .left-panel {
                 width: 100%;
@@ -279,16 +310,16 @@
                 height: auto;
                 border-right: none;
                 border-bottom: 1px solid #21262d;
-                transition: min-height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+                transition: min-height 0.5s var(--ease-drawer);
             }
-            
-            .editor { 
+
+            .editor {
                 padding: 30px 16px 120px 16px;
-            } 
+            }
 
             .pdf-drawer {
                 padding: 14px 12px 104px 12px;
-                transform: translateY(100%);
+                transform: translate3d(0, 100%, 0);
             }
 
             .pdf-stage {
@@ -302,22 +333,33 @@
             }
 
             body.doc-open .editor {
-                transform: translateY(-20px) scale(0.98);
+                transform: translate3d(0, -20px, 0) scale(0.98);
             }
 
             body.doc-open .pdf-drawer {
-                transform: translateY(0);
+                transform: translate3d(0, 0, 0);
             }
-            
-            .preview { 
-                width: 100%; 
+
+            .preview {
+                width: 100%;
                 padding: 20px 16px 40px 16px;
                 background: transparent;
                 margin-top: -90px;
-            } 
+            }
 
             .card {
                 max-width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .card, .editor, .pdf-drawer, .btn, .pdf-action-btn, #card-description {
+                transition: none !important;
+                animation: none !important;
+            }
+            .card {
+                opacity: 1;
+                transform: none;
             }
         }
     </style>
@@ -353,10 +395,7 @@
             </div>
             <div class="pdf-stage" id="pdf-stage">
                 <div id="pdf-viewer"></div>
-                <div class="pdf-fallback" id="pdf-fallback" style="display: none;">
-                    Não foi possível carregar o PDF no painel.<br><br>
-                    <a id="pdf-fallback-link" class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF em nova aba</a>
-                </div>
+                <div class="pdf-fallback" id="pdf-fallback" style="display: none;"></div>
             </div>
         </div>
     </div>
@@ -366,7 +405,7 @@
         <div class="card" id="interactive-card">
             <h1>mariobruno.dev 👋</h1>
             <p id="card-description">Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
-            
+
             <div class="btn-group">
                 <a href="/cv" id="resume-btn" class="btn">Currículo</a>
                 <a href="/portfolio" id="portfolio-btn" class="btn">Portfólio</a>
@@ -382,7 +421,6 @@
         const pdfCloseBtn = document.getElementById('pdf-close-btn');
         const pdfLabel = document.getElementById('pdf-label');
         const pdfExternalLink = document.getElementById('pdf-external-link');
-        const pdfFallbackLink = document.getElementById('pdf-fallback-link');
         const cardDescription = document.getElementById('card-description');
         const pdfDrawer = document.getElementById('pdf-drawer');
 
@@ -409,31 +447,80 @@
 
         const TEXTO_INICIAL = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
         let activeDocKey = null;
+        let textSwapTimer = null;
 
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = (e.clientX - rect.left) / rect.width - 0.5;
-            const y = (e.clientY - rect.top) / rect.height - 0.5;
-            
-            const intensidade = 25; 
-            const rotateX = -y * intensidade;
-            const rotateY = x * intensidade;
-            
-            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(0.98)`;
-            card.style.boxShadow = `${-x * 30}px ${-y * 30}px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15)`;
-        });
+        // Tilt 3D suave com rAF (evita engasgos em telas de alta taxa de atualização)
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let targetRx = 0, targetRy = 0, targetScale = 1, targetShadowX = 0, targetShadowY = 30;
+        let currentRx = 0, currentRy = 0, currentScale = 1, currentShadowX = 0, currentShadowY = 30;
+        let isHovering = false;
+        let rafId = null;
 
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
-            card.style.boxShadow = '0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.1)';
-        });
+        function animateCard() {
+            const lerp = 0.14;
+            currentRx += (targetRx - currentRx) * lerp;
+            currentRy += (targetRy - currentRy) * lerp;
+            currentScale += (targetScale - currentScale) * lerp;
+            currentShadowX += (targetShadowX - currentShadowX) * lerp;
+            currentShadowY += (targetShadowY - currentShadowY) * lerp;
+
+            card.style.transform = `rotateX(${currentRx.toFixed(2)}deg) rotateY(${currentRy.toFixed(2)}deg) scale(${currentScale.toFixed(3)})`;
+            card.style.boxShadow = `${currentShadowX.toFixed(1)}px ${currentShadowY.toFixed(1)}px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15)`;
+
+            const settled =
+                !isHovering &&
+                Math.abs(targetRx - currentRx) < 0.05 &&
+                Math.abs(targetRy - currentRy) < 0.05 &&
+                Math.abs(targetScale - currentScale) < 0.002;
+
+            if (!settled) {
+                rafId = requestAnimationFrame(animateCard);
+            } else {
+                rafId = null;
+                card.style.transform = '';
+                card.style.boxShadow = '';
+            }
+        }
+
+        if (!prefersReducedMotion) {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width - 0.5;
+                const y = (e.clientY - rect.top) / rect.height - 0.5;
+                const intensidade = 22;
+
+                isHovering = true;
+                targetRx = -y * intensidade;
+                targetRy = x * intensidade;
+                targetScale = 0.985;
+                targetShadowX = -x * 28;
+                targetShadowY = 24 - y * 24;
+
+                if (!rafId) rafId = requestAnimationFrame(animateCard);
+            });
+
+            card.addEventListener('mouseleave', () => {
+                isHovering = false;
+                targetRx = 0;
+                targetRy = 0;
+                targetScale = 1;
+                targetShadowX = 0;
+                targetShadowY = 30;
+                if (!rafId) rafId = requestAnimationFrame(animateCard);
+            });
+        }
 
         function trocarTexto(novoTexto) {
+            clearTimeout(textSwapTimer);
+            if (cardDescription.textContent === novoTexto) {
+                cardDescription.style.opacity = '1';
+                return;
+            }
             cardDescription.style.opacity = '0';
-            setTimeout(() => {
+            textSwapTimer = setTimeout(() => {
                 cardDescription.textContent = novoTexto;
                 cardDescription.style.opacity = '1';
-            }, 220);
+            }, 180);
         }
 
         function atualizarUrl(caminho, estado) {
@@ -450,15 +537,14 @@
             resumeBtn.textContent = activeDocKey === 'cv' ? DOCS.cv.btnLabel : 'Currículo';
         }
 
-        function definirEstadoDoc(docKey, deveAtualizarUrl = true) {
+        function definirEstadoDoc(docKey, deveAtualizarUrl = true, forcarEvento = false) {
             if (docKey && DOCS[docKey]) {
                 const doc = DOCS[docKey];
-                const changed = activeDocKey !== docKey;
+                const changed = activeDocKey !== docKey || forcarEvento;
                 activeDocKey = docKey;
 
                 pdfLabel.textContent = doc.fileName;
                 pdfExternalLink.href = doc.pdfUrl;
-                pdfFallbackLink.href = doc.pdfUrl;
 
                 document.body.classList.add('doc-open');
                 pdfDrawer.setAttribute('aria-hidden', 'false');
@@ -503,7 +589,7 @@
         });
 
         window.addEventListener('popstate', () => {
-            definirEstadoDoc(docFromPathname(window.location.pathname), false);
+            definirEstadoDoc(docFromPathname(window.location.pathname), false, true);
         });
 
         function iniciarPreCarregamentoSilencioso() {
@@ -526,7 +612,7 @@
 
         const initialDoc = docFromPathname(window.location.pathname);
         if (initialDoc) {
-            definirEstadoDoc(initialDoc, false);
+            definirEstadoDoc(initialDoc, false, true);
         }
     </script>
 
@@ -536,7 +622,6 @@
 
         const viewer = document.getElementById('pdf-viewer');
         const fallbackEl = document.getElementById('pdf-fallback');
-        const fallbackLink = document.getElementById('pdf-fallback-link');
 
         const docPromises = new Map();
         const renderedContainers = new Map();
@@ -557,22 +642,36 @@
         function mostrarFallbackIframe(pdfUrl) {
             const fullUrl = new URL(pdfUrl, window.location.origin).href;
             viewer.style.display = 'none';
-            fallbackEl.style.display = 'block';
-            fallbackLink.href = fullUrl;
+            fallbackEl.style.display = 'flex';
+            fallbackEl.replaceChildren();
 
-            let frame = fallbackEl.querySelector('iframe');
-            if (!frame) {
-                frame = document.createElement('iframe');
-                frame.title = 'Visualizador PDF';
-                frame.style.cssText = 'width:100%;height:72vh;border:none;border-radius:12px;margin-top:12px;background:#141923;';
-                fallbackEl.appendChild(frame);
-            }
+            const frame = document.createElement('iframe');
+            frame.className = 'pdf-fallback-frame';
+            frame.title = 'Visualizador PDF';
             frame.src = fullUrl;
+            fallbackEl.appendChild(frame);
+        }
+
+        async function renderPageToCanvas(pdfDoc, pageNum, container) {
+            const page = await pdfDoc.getPage(pageNum);
+            const widthDisponivel = Math.max(260, viewer.clientWidth - 24);
+            const base = page.getViewport({ scale: 1 });
+            const scale = widthDisponivel / base.width;
+            const viewport = page.getViewport({ scale });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.floor(viewport.width);
+            canvas.height = Math.floor(viewport.height);
+            canvas.style.cssText = 'width:100%;max-width:860px;height:auto;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.45);';
+
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+            container.appendChild(canvas);
         }
 
         async function mostrarDocumento(doc) {
             const { key, pdfUrl } = doc;
             fallbackEl.style.display = 'none';
+            fallbackEl.replaceChildren();
             viewer.style.display = 'flex';
 
             for (const [k, el] of renderedContainers.entries()) {
@@ -594,22 +693,11 @@
 
             try {
                 const pdfDoc = await obterDocumento(key, pdfUrl);
+                await renderPageToCanvas(pdfDoc, 1, container);
                 status.remove();
 
-                for (let i = 1; i <= pdfDoc.numPages; i++) {
-                    const page = await pdfDoc.getPage(i);
-                    const widthDisponivel = Math.max(260, viewer.clientWidth - 24);
-                    const base = page.getViewport({ scale: 1 });
-                    const scale = widthDisponivel / base.width;
-                    const viewport = page.getViewport({ scale });
-
-                    const canvas = document.createElement('canvas');
-                    canvas.width = viewport.width;
-                    canvas.height = viewport.height;
-                    canvas.style.cssText = 'width:100%;max-width:860px;height:auto;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.45);';
-
-                    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                    container.appendChild(canvas);
+                for (let i = 2; i <= pdfDoc.numPages; i++) {
+                    await renderPageToCanvas(pdfDoc, i, container);
                 }
             } catch (err) {
                 console.error(`Falha ao renderizar ${pdfUrl}:`, err);
