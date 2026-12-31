@@ -1915,17 +1915,95 @@
                 DeviceOrientationEvent.requestPermission()
                     .then((resposta) => {
                         if (resposta === 'granted') {
-                            document.removeEventListener('pointerdown', pedir, true);
+                            document.removeEventListener('click', pedir, true);
                             ligar();
                         }
                     })
                     .catch(() => {});
             };
-            document.addEventListener('pointerdown', pedir, true);
+            document.addEventListener('click', pedir, true);
         } else {
             ligar();
         }
     })();
     </script>
+<!-- tema-claro-mb: botão de tema, modo claro e aba no topo (mobile) -->
+<style>
+.theme-switch{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:14px;z-index:50;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(12,18,28,.75);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.theme-switch button{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:#94a3b8;cursor:pointer}
+.theme-switch button[aria-pressed="true"]{background:#4ade80;color:#06090f}
+.theme-switch button:focus-visible{outline:2px solid #4ade80;outline-offset:2px}
+.editor-shell{--win-skew-x:0deg!important;--win-skew-y:0deg!important;--win-sx:1!important;--win-sy:1!important}
+
+@media (max-width:768px){
+ .restore-tab{top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;left:14px;transform:translate3d(0,-180%,0) scale(.9)}
+ .restore-tab.is-visible{transform:none}
+ .left-panel{padding-top:68px}
+ .desktop-icons{top:56px}
+ .pdf-drawer{padding-top:68px}
+}
+
+/* Modo claro: cores do currículo */
+html[data-theme="light"]{color-scheme:light;--bg-base:#fff;--text-primary:#17202a;--text-secondary:#475569;--text-muted:#64748b;--accent:#00843f}
+[data-theme="light"] .ambient-bg{background:radial-gradient(circle at 12% 18%,rgba(0,71,171,.08),transparent 48%),radial-gradient(circle at 86% 80%,rgba(0,166,81,.08),transparent 48%),#fff}
+[data-theme="light"] .orb{opacity:.3}
+[data-theme="light"] .theme-switch{background:#fff;border-color:#dbe1ea;box-shadow:0 6px 18px rgba(23,32,42,.12)}
+[data-theme="light"] .theme-switch button[aria-pressed="true"]{background:#0047ab;color:#fff}
+[data-theme="light"] :is(.editor-shell,.card-surface,.restore-tab,.pdf-toolbar,.pdf-stage){background:rgba(255,255,255,.92);border-color:#dbe1ea;box-shadow:0 20px 50px rgba(23,32,42,.12)}
+[data-theme="light"] :is(.editor-header,.editor-footer){background:#f3f4f6;border-color:#e2e8f0}
+[data-theme="light"] :is(.editor-tab,.restore-tab,h1,.pdf-badge,.pdf-status){color:#17202a}
+[data-theme="light"] .editor-tab{background:#fff;border-color:#dbe1ea}
+[data-theme="light"] .line{color:#17202a}
+[data-theme="light"] .line:hover{background:#f3f4f6}
+[data-theme="light"] .num{color:#94a3b8}
+[data-theme="light"] .comment{color:#64748b}
+[data-theme="light"] .selector{color:#00843f}
+[data-theme="light"] .prop{color:#0047ab}
+[data-theme="light"] .val{color:#17202a}
+[data-theme="light"] .progress-track{background:#e2e8f0}
+[data-theme="light"] .progress-fill{background:#0047ab;box-shadow:none}
+[data-theme="light"] #card-description{color:#334155}
+[data-theme="light"] :is(.btn,.pdf-action-btn){color:#0047ab;background:#eef3fc;border-color:#c5d5f0;box-shadow:none}
+[data-theme="light"] .btn-secondary{color:#17202a;background:#f3f4f6;border-color:#dbe1ea}
+[data-theme="light"] :is(.btn:hover,.btn[aria-pressed="true"],.pdf-action-btn:hover){color:#fff;background:#0047ab;border-color:#0047ab}
+[data-theme="light"] .desktop-label{color:#17202a;text-shadow:none}
+[data-theme="light"] .desktop-icon:hover{background:#eef3fc;border-color:#c5d5f0}
+[data-theme="light"] .desktop-thumb{filter:drop-shadow(0 4px 8px rgba(23,32,42,.28))}
+</style>
+
+<div class="theme-switch" role="group" aria-label="Tema da página">
+ <button type="button" data-set="dark" aria-label="Modo escuro" title="Modo escuro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/></svg></button>
+ <button type="button" data-set="light" aria-label="Modo claro" title="Modo claro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.500 17.500 5 19"/></svg></button>
+</div>
+
+<script>
+(() => {
+ const botoes = document.querySelectorAll('.theme-switch button');
+ function aplicar(tema) {
+  document.documentElement.dataset.theme = tema;
+  botoes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === tema)));
+  try { localStorage.setItem('tema', tema); } catch (_) {}
+ }
+ let salvo = 'dark';
+ try { salvo = localStorage.getItem('tema') || 'dark'; } catch (_) {}
+ aplicar(salvo);
+ botoes.forEach((b) => b.addEventListener('click', () => aplicar(b.dataset.set)));
+
+ // Faz o efeito de minimizar ir em direção ao topo no celular
+ const janela = document.getElementById('editor-shell');
+ const aba = document.getElementById('window-restore-tab');
+ document.getElementById('win-min-btn').addEventListener('click', () => {
+  if (innerWidth > 768) return;
+  const r = janela.getBoundingClientRect();
+  const dx = 14 + aba.offsetWidth / 2 - (r.left + r.width / 2);
+  const dy = 12 + aba.offsetHeight / 2 - (r.top + r.height / 2);
+  requestAnimationFrame(() => {
+   janela.style.setProperty('--genie-x', dx + 'px');
+   janela.style.setProperty('--genie-y', dy + 'px');
+  });
+ });
+})();
+</script>
+
 </body>
 </html>
