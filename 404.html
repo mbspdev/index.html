@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>mariobruno.dev // Code Mode 💻</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Fira Code', 'Courier New', monospace; }
+        
+        body { 
+            background-color: #080b10; 
+            color: #c9d1d9; 
+            display: flex; 
+            min-height: 100vh; 
+            perspective: 1000px; 
+            overflow-x: hidden;
+        }
+
+        /* CONTAINER ESQUERDO (Alterna entre Editor e PDF) */
+        .left-panel {
+            width: 55%;
+            position: relative;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(124, 58, 237, 0.14), transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(74, 222, 128, 0.08), transparent 45%),
+                #0d1117;
+            border-right: 1px solid #21262d;
+            overflow: hidden;
+            min-height: 100vh;
+            z-index: 1;
+        }
+        
+        /* Lado Esquerdo: O Editor de Código */
+        .editor { 
+            width: 100%;
+            height: 100%;
+            padding: 40px; 
+            overflow-x: auto;
+            transition: opacity 0.4s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .line { display: flex; margin-bottom: 6px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+        .num { width: 30px; color: #484f58; user-select: none; text-align: right; margin-right: 20px; flex-shrink: 0; }
+        .comment { color: #8b949e; font-style: italic; }
+        .selector { color: #ff7b72; }
+        .prop { color: #79c0ff; }
+        .val { color: #a5d6ff; }
+
+        /* PAINEL DO PDF (Desliza por debaixo do card flutuante) */
+        .pdf-drawer {
+            position: absolute;
+            inset: 0;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+            z-index: 5;
+        }
+
+        .pdf-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 16px;
+            border-radius: 14px;
+            background: rgba(13, 17, 23, 0.72);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            flex-shrink: 0;
+        }
+
+        .pdf-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #e2e8f0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pdf-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            background: #4ade80;
+            box-shadow: 0 0 10px rgba(74, 222, 128, 0.8);
+            flex-shrink: 0;
+        }
+
+        .pdf-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .pdf-action-btn {
+            font-family: sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            color: #c9d1d9;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 8px;
+            padding: 6px 11px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .pdf-action-btn:hover {
+            color: #ffffff;
+            border-color: rgba(74, 222, 128, 0.55);
+            background: rgba(74, 222, 128, 0.16);
+        }
+
+        .pdf-stage {
+            flex: 1;
+            min-height: 0;
+            border-radius: 18px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #pdf-viewer {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: center;
+            padding: 8px;
+        }
+
+        .pdf-status, .pdf-fallback {
+            margin: auto;
+            text-align: center;
+            font-family: sans-serif;
+            font-size: 13px;
+            color: #cbd5e1;
+            padding: 20px;
+        }
+
+        /* ESTADO ATIVO: Portfólio aberto */
+        body.portfolio-open .editor {
+            opacity: 0.12;
+            transform: translateX(-30px) scale(0.98);
+        }
+
+        body.portfolio-open .pdf-drawer {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        
+        /* Lado Direito: O Resultado do Design (Fundo Tech com Nebulosa) */
+        .preview { 
+            width: 45%; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+            background: radial-gradient(circle at 80% 20%, #2e1065 0%, transparent 45%),
+                        radial-gradient(circle at 20% 80%, #04352b 0%, transparent 50%),
+                        #080b10; 
+            padding: 40px; 
+            position: relative; 
+            z-index: 10;
+        }
+        .preview::before { 
+            content: ''; 
+            position: absolute; 
+            inset: 0; 
+            background-image: radial-gradient(rgba(255,255,255,0.05) 1px, transparent 1px); 
+            background-size: 24px 24px; 
+            opacity: 0.5; 
+            pointer-events: none;
+        }
+        
+        /* Card Glassmorphism com Efeito 3D */
+        .card { 
+            background: rgba(13, 17, 23, 0.78); 
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.12); 
+            padding: 35px; 
+            border-radius: 20px; 
+            width: 100%; 
+            max-width: 390px; 
+            z-index: 20; 
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: surgirSuave 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            animation-delay: 0.2s;
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out, box-shadow 0.15s ease-out;
+        }
+
+        @keyframes surgirSuave {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        h1 { font-size: 24px; color: #ffffff; margin-bottom: 12px; font-family: sans-serif; font-weight: 700; transform: translateZ(30px); letter-spacing: -0.5px; }
+        
+        #card-description { 
+            font-size: 14px; 
+            color: #94a3b8; 
+            line-height: 1.6; 
+            margin-bottom: 16px; 
+            font-family: sans-serif; 
+            transform: translateZ(20px); 
+            transition: opacity 0.25s ease;
+        }
+        
+        .btn-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        /* Botão Verde Claro e Translúcido */
+        .btn { 
+            display: block; 
+            text-align: center; 
+            background: rgba(74, 222, 128, 0.15); 
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #4ade80; 
+            text-decoration: none; 
+            padding: 14px; 
+            border-radius: 10px; 
+            font-weight: bold; 
+            font-family: sans-serif; 
+            font-size: 14px; 
+            transition: 0.3s; 
+            transform: translateZ(35px); 
+            border: 1px solid rgba(74, 222, 128, 0.3); 
+            box-shadow: 0 4px 12px rgba(74, 222, 128, 0.05);
+            cursor: pointer;
+        }
+        .btn:hover { 
+            background: rgba(74, 222, 128, 0.25); 
+            border-color: rgba(74, 222, 128, 0.6);
+            box-shadow: 0 0 25px rgba(74, 222, 128, 0.2);
+            color: #ffffff; 
+            transform: translateZ(40px) scale(1.02);
+        }
+
+        /* AJUSTES PARA TELAS PEQUENAS (MOBILE) */
+        @media (max-width: 768px) { 
+            body { 
+                flex-direction: column; 
+            } 
+
+            .left-panel {
+                width: 100%;
+                min-height: 56vh;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid #21262d;
+                transition: min-height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            
+            .editor { 
+                padding: 30px 16px 120px 16px;
+            } 
+
+            .pdf-drawer {
+                padding: 14px 12px 104px 12px;
+                transform: translateY(100%);
+            }
+
+            .pdf-stage {
+                padding: 6px;
+                border-radius: 16px;
+                height: 58vh;
+            }
+
+            body.portfolio-open .left-panel {
+                min-height: 70vh;
+            }
+
+            body.portfolio-open .editor {
+                transform: translateY(-20px) scale(0.98);
+            }
+
+            body.portfolio-open .pdf-drawer {
+                transform: translateY(0);
+            }
+            
+            .preview { 
+                width: 100%; 
+                padding: 20px 16px 40px 16px;
+                background: transparent;
+                margin-top: -90px;
+            } 
+
+            .card {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LADO ESQUERDO (DESKTOP) / TOPO (MOBILE): IDE + PDF -->
+    <div class="left-panel">
+        <div class="editor">
+            <div class="line"><span class="num">1</span><span class="comment">/* CONSTRUINDO PORTFÓLIO */</span></div>
+            <div class="line"><span class="num">2</span><span class="selector">#mario-bruno</span> {</div>
+            <div class="line"><span class="num">3</span><span class="prop">&nbsp;&nbsp;foco-carreira</span>: <span class="val">"Criar, melhorar e editar para um mundo mais bonito e cheio de design"</span>;</div>
+            <div class="line"><span class="num">4</span><span class="prop">&nbsp;&nbsp;stack-atual</span>: <span class="val">Figma, HTML5, CSS3, Photoshop, Canva, After Effects, Illustrator</span>;</div>
+            <div class="line"><span class="num">5</span><span class="prop">&nbsp;&nbsp;status-atual</span>: <span class="val">"Estudando, Codando & Criando"</span>;</div>
+            <div class="line"><span class="num">6</span><span class="prop">&nbsp;&nbsp;objetivo</span>: <span class="val">"Criar Soluções Criativas"</span>;</div>
+            <div class="line"><span class="num">7</span><span class="selector">}</span></div>
+            <div class="line"><span class="num">8</span></div>
+            <div class="line"><span class="num">9</span><span class="selector">.portfolio-status</span> {</div>
+            <div class="line"><span class="num">10</span><span class="prop">&nbsp;&nbsp;progresso</span>: <span class="val">14%</span>;</div>
+            <div class="line"><span class="num">11</span><span class="selector">}</span></div>
+        </div>
+
+        <div class="pdf-drawer" id="pdf-drawer" aria-hidden="true">
+            <div class="pdf-toolbar">
+                <div class="pdf-badge">
+                    <span class="pdf-dot"></span>
+                    <span>portfolio.pdf</span>
+                </div>
+                <div class="pdf-actions">
+                    <a id="pdf-external-link" class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF</a>
+                    <button id="pdf-close-btn" class="pdf-action-btn" type="button">Fechar</button>
+                </div>
+            </div>
+            <div class="pdf-stage" id="pdf-stage" data-pdf-url="/portfolio.pdf">
+                <div id="pdf-viewer">
+                    <div class="pdf-status" id="pdf-status">Carregando portfólio...</div>
+                </div>
+                <div class="pdf-fallback" id="pdf-fallback" style="display: none;">
+                    Não foi possível carregar <code>/portfolio.pdf</code> no painel.<br><br>
+                    <a class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF em nova aba</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- LADO DIREITO (DESKTOP) / BASE (MOBILE): INTERFACE -->
+    <div class="preview">
+        <div class="card" id="interactive-card">
+            <h1>mariobruno.dev 👋</h1>
+            <p id="card-description">Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
+            
+            <div class="btn-group">
+                <a href="https://canva.link/ok3sdg778nz5tbn" target="_blank" rel="noopener noreferrer" class="btn">Currículo</a>
+                <a href="/portfolio" id="portfolio-btn" class="btn">Portfólio</a>
+                <a href="mailto:hello@mariobruno.dev" class="btn">Me mande um e-mail</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const card = document.getElementById('interactive-card');
+        const portfolioBtn = document.getElementById('portfolio-btn');
+        const pdfCloseBtn = document.getElementById('pdf-close-btn');
+        const cardDescription = document.getElementById('card-description');
+        const pdfDrawer = document.getElementById('pdf-drawer');
+
+        const TEXTO_INICIAL = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
+        const TEXTO_PORTFOLIO = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
+
+        card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            
+            const intensidade = 25; 
+            const rotateX = -y * intensidade;
+            const rotateY = x * intensidade;
+            
+            card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(0.98)`;
+            card.style.boxShadow = `${-x * 30}px ${-y * 30}px 50px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255,255,255,0.15)`;
+        });
+
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)';
+            card.style.boxShadow = '0 30px 60px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255,255,255,0.1)';
+        });
+
+        function trocarTexto(novoTexto) {
+            cardDescription.style.opacity = '0';
+            setTimeout(() => {
+                cardDescription.textContent = novoTexto;
+                cardDescription.style.opacity = '1';
+            }, 220);
+        }
+
+        function atualizarUrl(caminho, estado) {
+            if (window.location.protocol === 'file:') return;
+            try {
+                if (window.location.pathname !== caminho) {
+                    window.history.pushState(estado, '', caminho);
+                }
+            } catch (_) {}
+        }
+
+        function definirEstadoPortfolio(abrir, deveAtualizarUrl = true) {
+            if (abrir) {
+                document.body.classList.add('portfolio-open');
+                pdfDrawer.setAttribute('aria-hidden', 'false');
+                portfolioBtn.textContent = 'Fechar Portfólio';
+                trocarTexto(TEXTO_PORTFOLIO);
+                document.title = 'mariobruno.dev/portfolio';
+                window.dispatchEvent(new Event('portfolio:open'));
+
+                if (deveAtualizarUrl) atualizarUrl('/portfolio', { portfolio: true });
+            } else {
+                document.body.classList.remove('portfolio-open');
+                pdfDrawer.setAttribute('aria-hidden', 'true');
+                portfolioBtn.textContent = 'Portfólio';
+                trocarTexto(TEXTO_INICIAL);
+                document.title = 'mariobruno.dev // Code Mode 💻';
+
+                if (deveAtualizarUrl) atualizarUrl('/', { portfolio: false });
+            }
+        }
+
+        portfolioBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const jaAberto = document.body.classList.contains('portfolio-open');
+            definirEstadoPortfolio(!jaAberto, true);
+        });
+
+        pdfCloseBtn.addEventListener('click', () => {
+            definirEstadoPortfolio(false, true);
+        });
+
+        window.addEventListener('popstate', () => {
+            definirEstadoPortfolio(window.location.pathname === '/portfolio', false);
+        });
+
+        if (window.location.pathname === '/portfolio') {
+            definirEstadoPortfolio(true, false);
+        }
+    </script>
+
+    <script type="module">
+        import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+
+        const stage = document.getElementById('pdf-stage');
+        const viewer = document.getElementById('pdf-viewer');
+        const statusEl = document.getElementById('pdf-status');
+        const fallbackEl = document.getElementById('pdf-fallback');
+        const pdfUrl = new URL(stage.dataset.pdfUrl || '/portfolio.pdf', window.location.origin).href;
+
+        let carregando = false;
+        let carregado = false;
+
+        function mostrarFallbackIframe() {
+            viewer.style.display = 'none';
+            fallbackEl.style.display = 'block';
+            const frame = document.createElement('iframe');
+            frame.src = pdfUrl;
+            frame.title = 'Portfólio - Mario Bruno';
+            frame.style.cssText = 'width:100%;height:72vh;border:none;border-radius:12px;margin-top:12px;background:#141923;';
+            fallbackEl.appendChild(frame);
+        }
+
+        async function renderizarPdf() {
+            if (carregado || carregando) return;
+            carregando = true;
+
+            try {
+                const doc = await pdfjsLib.getDocument(pdfUrl).promise;
+                statusEl.remove();
+
+                for (let i = 1; i <= doc.numPages; i++) {
+                    const page = await doc.getPage(i);
+                    const widthDisponivel = Math.max(260, viewer.clientWidth - 24);
+                    const base = page.getViewport({ scale: 1 });
+                    const scale = widthDisponivel / base.width;
+                    const viewport = page.getViewport({ scale });
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    canvas.style.cssText = 'width:100%;max-width:860px;height:auto;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.45);';
+
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                    viewer.appendChild(canvas);
+                }
+                carregado = true;
+            } catch (err) {
+                console.error('Falha ao renderizar PDF via PDF.js:', err);
+                mostrarFallbackIframe();
+            } finally {
+                carregando = false;
+            }
+        }
+
+        window.addEventListener('portfolio:open', renderizarPdf);
+        if (document.body.classList.contains('portfolio-open')) {
+            renderizarPdf();
+        }
+    </script>
+</body>
+</html>
