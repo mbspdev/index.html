@@ -131,14 +131,28 @@
             border: 1px solid rgba(255, 255, 255, 0.12);
             box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
             display: flex;
+            position: relative;
+            overflow: hidden;
         }
 
-        .pdf-frame {
+        #pdf-viewer {
             width: 100%;
             height: 100%;
-            border: none;
-            border-radius: 12px;
-            background: #141923;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            align-items: center;
+            padding: 8px;
+        }
+
+        .pdf-status, .pdf-fallback {
+            margin: auto;
+            text-align: center;
+            font-family: sans-serif;
+            font-size: 13px;
+            color: #cbd5e1;
+            padding: 20px;
         }
 
         /* ESTADO ATIVO: Portfólio aberto */
@@ -275,9 +289,6 @@
             .pdf-stage {
                 padding: 6px;
                 border-radius: 16px;
-            }
-
-            .pdf-frame {
                 height: 58vh;
             }
 
@@ -331,17 +342,18 @@
                     <span>portfolio.pdf</span>
                 </div>
                 <div class="pdf-actions">
-                    <a id="pdf-external-link" class="pdf-action-btn" href="./portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF</a>
+                    <a id="pdf-external-link" class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF</a>
                     <button id="pdf-close-btn" class="pdf-action-btn" type="button">Fechar</button>
                 </div>
             </div>
-            <div class="pdf-stage">
-                <iframe 
-                    class="pdf-frame"
-                    id="pdf-frame"
-                    title="Portfólio - Mario Bruno"
-                    data-src="./portfolio.pdf#view=FitH&toolbar=0&navpanes=0">
-                </iframe>
+            <div class="pdf-stage" id="pdf-stage" data-pdf-url="/portfolio.pdf">
+                <div id="pdf-viewer">
+                    <div class="pdf-status" id="pdf-status">Carregando portfólio...</div>
+                </div>
+                <div class="pdf-fallback" id="pdf-fallback" style="display: none;">
+                    Não foi possível carregar <code>/portfolio.pdf</code> no painel.<br><br>
+                    <a class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF em nova aba</a>
+                </div>
             </div>
         </div>
     </div>
@@ -365,7 +377,6 @@
         const portfolioBtn = document.getElementById('portfolio-btn');
         const pdfCloseBtn = document.getElementById('pdf-close-btn');
         const cardDescription = document.getElementById('card-description');
-        const pdfFrame = document.getElementById('pdf-frame');
         const pdfDrawer = document.getElementById('pdf-drawer');
 
         const TEXTO_INICIAL = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
@@ -408,14 +419,12 @@
 
         function definirEstadoPortfolio(abrir, deveAtualizarUrl = true) {
             if (abrir) {
-                if (!pdfFrame.getAttribute('src')) {
-                    pdfFrame.setAttribute('src', pdfFrame.dataset.src);
-                }
                 document.body.classList.add('portfolio-open');
                 pdfDrawer.setAttribute('aria-hidden', 'false');
                 portfolioBtn.textContent = 'Fechar Portfólio';
                 trocarTexto(TEXTO_PORTFOLIO);
                 document.title = 'mariobruno.dev/portfolio';
+                window.dispatchEvent(new Event('portfolio:open'));
 
                 if (deveAtualizarUrl) atualizarUrl('/portfolio', { portfolio: true });
             } else {
@@ -445,6 +454,67 @@
 
         if (window.location.pathname === '/portfolio') {
             definirEstadoPortfolio(true, false);
+        }
+    </script>
+
+    <script type="module">
+        import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
+
+        const stage = document.getElementById('pdf-stage');
+        const viewer = document.getElementById('pdf-viewer');
+        const statusEl = document.getElementById('pdf-status');
+        const fallbackEl = document.getElementById('pdf-fallback');
+        const pdfUrl = new URL(stage.dataset.pdfUrl || '/portfolio.pdf', window.location.origin).href;
+
+        let carregando = false;
+        let carregado = false;
+
+        function mostrarFallbackIframe() {
+            viewer.style.display = 'none';
+            fallbackEl.style.display = 'block';
+            const frame = document.createElement('iframe');
+            frame.src = pdfUrl;
+            frame.title = 'Portfólio - Mario Bruno';
+            frame.style.cssText = 'width:100%;height:72vh;border:none;border-radius:12px;margin-top:12px;background:#141923;';
+            fallbackEl.appendChild(frame);
+        }
+
+        async function renderizarPdf() {
+            if (carregado || carregando) return;
+            carregando = true;
+
+            try {
+                const doc = await pdfjsLib.getDocument(pdfUrl).promise;
+                statusEl.remove();
+
+                for (let i = 1; i <= doc.numPages; i++) {
+                    const page = await doc.getPage(i);
+                    const widthDisponivel = Math.max(260, viewer.clientWidth - 24);
+                    const base = page.getViewport({ scale: 1 });
+                    const scale = widthDisponivel / base.width;
+                    const viewport = page.getViewport({ scale });
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    canvas.style.cssText = 'width:100%;max-width:860px;height:auto;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.45);';
+
+                    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                    viewer.appendChild(canvas);
+                }
+                carregado = true;
+            } catch (err) {
+                console.error('Falha ao renderizar PDF via PDF.js:', err);
+                mostrarFallbackIframe();
+            } finally {
+                carregando = false;
+            }
+        }
+
+        window.addEventListener('portfolio:open', renderizarPdf);
+        if (document.body.classList.contains('portfolio-open')) {
+            renderizarPdf();
         }
     </script>
 </body>
