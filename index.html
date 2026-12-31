@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 
     <style>
-        * {
+        *, *::before, *::after {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -57,8 +57,7 @@
         }
 
         /* ==========================================
-           FUNDO ATMOSFÉRICO FLUIDO (Dá vida ao blur)
-           Gradientes suaves em GPU, sem filter:blur() por frame
+           FUNDO ATMOSFÉRICO FLUIDO (GPU)
            ========================================== */
         .ambient-bg {
             position: fixed;
@@ -77,6 +76,7 @@
             position: absolute;
             border-radius: 50%;
             will-change: transform;
+            transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0);
         }
 
         .orb-1 {
@@ -112,29 +112,28 @@
             animation: floatOrbC 30s ease-in-out infinite alternate;
         }
 
-        /* Textura sutil de vidro fosco (noise micro-granulado leve) */
         .ambient-grain {
             position: fixed;
             inset: 0;
             pointer-events: none;
             z-index: 1;
-            opacity: 0.032;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 128 128' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='1' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
         }
 
         @keyframes floatOrbA {
-            from { transform: translate3d(0, 0, 0) scale(1); }
-            to { transform: translate3d(8vw, 7vh, 0) scale(1.1); }
+            from { transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1); }
+            to { transform: translate3d(calc(var(--orb-x, 0px) + 8vw), calc(var(--orb-y, 0px) + 7vh), 0) scale(1.1); }
         }
 
         @keyframes floatOrbB {
-            from { transform: translate3d(0, 0, 0) scale(1.04); }
-            to { transform: translate3d(-9vw, 10vh, 0) scale(0.95); }
+            from { transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(1.04); }
+            to { transform: translate3d(calc(var(--orb-x, 0px) - 9vw), calc(var(--orb-y, 0px) + 10vh), 0) scale(0.95); }
         }
 
         @keyframes floatOrbC {
-            from { transform: translate3d(0, 0, 0) scale(0.96); }
-            to { transform: translate3d(-6vw, -8vh, 0) scale(1.08); }
+            from { transform: translate3d(var(--orb-x, 0px), var(--orb-y, 0px), 0) scale(0.96); }
+            to { transform: translate3d(calc(var(--orb-x, 0px) - 6vw), calc(var(--orb-y, 0px) - 8vh), 0) scale(1.08); }
         }
 
         /* ==========================================
@@ -214,7 +213,6 @@
             100% { transform: scale(1); }
         }
 
-        /* Posicionamento orgânico estilo mesa de trabalho (como na imagem) */
         .desktop-icon[data-pos="cmd"] { left: 10%; top: 13%; }
         .desktop-icon[data-pos="cv"] { left: 58%; top: 15%; }
         .desktop-icon[data-pos="portfolio"] { left: 26%; top: 53%; }
@@ -317,7 +315,6 @@
                 box-shadow 0.28s var(--ease-smooth);
         }
 
-        /* Durante tilt sutil ou física gelatina, deixa o rAF conduzir o transform sem atraso */
         .editor-shell.is-tilting,
         .editor-shell.is-jelly-active {
             transition:
@@ -329,7 +326,6 @@
                 box-shadow 0.28s var(--ease-smooth);
         }
 
-        /* Reflexo especular suave da janela (menos evidente que o do menu) */
         .window-glare {
             position: absolute;
             inset: 0;
@@ -359,7 +355,6 @@
             border-radius: 18px;
         }
 
-        /* Efeito macOS genie elástico ao minimizar em direção à aba esquerda */
         .editor-shell.is-minimized {
             opacity: 0;
             pointer-events: none;
@@ -371,48 +366,20 @@
         }
 
         @keyframes windowGenieMinimize {
-            0% {
-                transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg);
-                opacity: 1;
-            }
-            18% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 6px), 0) scale(1.035, 0.945) skewX(1.5deg);
-                opacity: 1;
-            }
-            55% {
-                transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x) * 0.42), calc(var(--win-y) + var(--genie-y) * 0.46), 0) scale(0.56, 0.72) skewX(-8deg);
-                opacity: 0.85;
-            }
-            100% {
-                transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x)), calc(var(--win-y) + var(--genie-y)), 0) scale(0.11, 0.08) skewX(-5deg);
-                opacity: 0;
-            }
+            0% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg); opacity: 1; }
+            18% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 6px), 0) scale(1.035, 0.945) skewX(1.5deg); opacity: 1; }
+            55% { transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x) * 0.42), calc(var(--win-y) + var(--genie-y) * 0.46), 0) scale(0.56, 0.72) skewX(-8deg); opacity: 0.85; }
+            100% { transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x)), calc(var(--win-y) + var(--genie-y)), 0) scale(0.11, 0.08) skewX(-5deg); opacity: 0; }
         }
 
         @keyframes windowGenieRestore {
-            0% {
-                transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x)), calc(var(--win-y) + var(--genie-y)), 0) scale(0.11, 0.08) skewX(-5deg);
-                opacity: 0;
-            }
-            45% {
-                transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x) * 0.16), calc(var(--win-y) + var(--genie-y) * 0.12), 0) scale(0.92, 1.03) skewX(2.5deg);
-                opacity: 1;
-            }
-            72% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 4px), 0) scale(1.028, 0.972) skewX(-1deg);
-                opacity: 1;
-            }
-            88% {
-                transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(0.992, 1.009) skewX(0.4deg);
-                opacity: 1;
-            }
-            100% {
-                transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg);
-                opacity: 1;
-            }
+            0% { transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x)), calc(var(--win-y) + var(--genie-y)), 0) scale(0.11, 0.08) skewX(-5deg); opacity: 0; }
+            45% { transform: perspective(1400px) translate3d(calc(var(--win-x) + var(--genie-x) * 0.16), calc(var(--win-y) + var(--genie-y) * 0.12), 0) scale(0.92, 1.03) skewX(2.5deg); opacity: 1; }
+            72% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 4px), 0) scale(1.028, 0.972) skewX(-1deg); opacity: 1; }
+            88% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(0.992, 1.009) skewX(0.4deg); opacity: 1; }
+            100% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg); opacity: 1; }
         }
 
-        /* Efeito gelatina suave ao fechar e reabrir a janela */
         .editor-shell.is-closed {
             opacity: 0;
             pointer-events: none;
@@ -424,41 +391,17 @@
         }
 
         @keyframes windowJellyClose {
-            0% {
-                transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg);
-                opacity: 1;
-            }
-            28% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 5px), 0) scale(1.038, 0.95) skewX(-1.2deg);
-                opacity: 1;
-            }
-            65% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) + 8px), 0) scale(0.91, 0.86) skewX(2deg);
-                opacity: 0.55;
-            }
-            100% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) + 18px), 0) scale(0.8, 0.72) skewX(1deg);
-                opacity: 0;
-            }
+            0% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg); opacity: 1; }
+            28% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 5px), 0) scale(1.038, 0.95) skewX(-1.2deg); opacity: 1; }
+            65% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) + 8px), 0) scale(0.91, 0.86) skewX(2deg); opacity: 0.55; }
+            100% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) + 18px), 0) scale(0.8, 0.72) skewX(1deg); opacity: 0; }
         }
 
         @keyframes windowJellyOpen {
-            0% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) + 18px), 0) scale(0.82, 0.76) skewX(-1.5deg);
-                opacity: 0;
-            }
-            50% {
-                transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 4px), 0) scale(1.032, 0.968) skewX(1deg);
-                opacity: 1;
-            }
-            78% {
-                transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(0.99, 1.012) skewX(-0.4deg);
-                opacity: 1;
-            }
-            100% {
-                transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg);
-                opacity: 1;
-            }
+            0% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) + 18px), 0) scale(0.82, 0.76) skewX(-1.5deg); opacity: 0; }
+            50% { transform: perspective(1400px) translate3d(var(--win-x), calc(var(--win-y) - 4px), 0) scale(1.032, 0.968) skewX(1deg); opacity: 1; }
+            78% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(0.99, 1.012) skewX(-0.4deg); opacity: 1; }
+            100% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1) skewX(0deg); opacity: 1; }
         }
 
         .editor-shell.is-nudging {
@@ -472,7 +415,6 @@
             100% { transform: perspective(1400px) translate3d(var(--win-x), var(--win-y), 0) scale(1, 1); }
         }
 
-        /* Abinha em vidro fosco no canto inferior esquerdo (quando minimizada) */
         .restore-tab {
             position: fixed;
             bottom: 18px;
@@ -506,30 +448,11 @@
                 background 0.22s var(--ease-smooth);
         }
 
-        .restore-tab.is-visible {
-            transform: translate3d(0, 0, 0) scale(1);
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .restore-tab:hover {
-            border-color: rgba(74, 222, 128, 0.48);
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(15, 28, 36, 0.68));
-            transform: translate3d(0, -3px, 0) scale(1.03);
-        }
-
-        .restore-tab:active {
-            transform: translate3d(0, 0, 0) scale(0.97);
-        }
-
-        .restore-tab:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 3px;
-        }
-
-        .restore-tab.is-receiving {
-            animation: tabReceive 0.44s var(--ease-drawer);
-        }
+        .restore-tab.is-visible { transform: translate3d(0, 0, 0) scale(1); opacity: 1; pointer-events: auto; }
+        .restore-tab:hover { border-color: rgba(74, 222, 128, 0.48); background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(15, 28, 36, 0.68)); transform: translate3d(0, -3px, 0) scale(1.03); }
+        .restore-tab:active { transform: translate3d(0, 0, 0) scale(0.97); }
+        .restore-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+        .restore-tab.is-receiving { animation: tabReceive 0.44s var(--ease-drawer); }
 
         @keyframes tabReceive {
             0% { transform: translate3d(0, 0, 0) scale(1, 1); }
@@ -538,46 +461,11 @@
             100% { transform: translate3d(0, 0, 0) scale(1, 1); }
         }
 
-        .restore-tab-icon {
-            width: 24px;
-            height: 24px;
-            border-radius: 7px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: rgba(11, 16, 24, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            color: var(--accent);
-            flex-shrink: 0;
-        }
-
-        .restore-tab-label {
-            font-family: var(--font-mono);
-            font-size: 12px;
-            letter-spacing: 0.01em;
-        }
-
-        .restore-tab-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-            background: var(--accent);
-            box-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
-            flex-shrink: 0;
-        }
-
-        .restore-tab-chevron {
-            width: 14px;
-            height: 14px;
-            opacity: 0.72;
-            flex-shrink: 0;
-            transition: transform 0.22s var(--ease-smooth), opacity 0.22s var(--ease-smooth);
-        }
-
-        .restore-tab:hover .restore-tab-chevron {
-            transform: translateY(-2px);
-            opacity: 1;
-        }
+        .restore-tab-icon { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; background: rgba(11, 16, 24, 0.85); border: 1px solid rgba(255, 255, 255, 0.18); color: var(--accent); flex-shrink: 0; }
+        .restore-tab-label { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.01em; }
+        .restore-tab-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px rgba(74, 222, 128, 0.85); flex-shrink: 0; }
+        .restore-tab-chevron { width: 14px; height: 14px; opacity: 0.72; flex-shrink: 0; transition: transform 0.22s var(--ease-smooth), opacity 0.22s var(--ease-smooth); }
+        .restore-tab:hover .restore-tab-chevron { transform: translateY(-2px); opacity: 1; }
 
         .editor-header {
             display: flex;
@@ -593,19 +481,9 @@
             touch-action: none;
         }
 
-        .editor-shell.is-dragging .editor-header {
-            cursor: grabbing;
-        }
-
-        .editor-shell.is-expanded .editor-header {
-            cursor: default;
-        }
-
-        .window-controls {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
+        .editor-shell.is-dragging .editor-header { cursor: grabbing; }
+        .editor-shell.is-expanded .editor-header { cursor: default; }
+        .window-controls { display: flex; align-items: center; gap: 8px; }
 
         .win-btn {
             width: 13px;
@@ -623,32 +501,11 @@
             transition: transform 0.16s var(--ease-smooth), filter 0.16s var(--ease-smooth);
         }
 
-        .win-btn svg {
-            width: 7.5px;
-            height: 7.5px;
-            opacity: 0;
-            transition: opacity 0.15s ease;
-            pointer-events: none;
-        }
-
-        .window-controls:hover .win-btn svg,
-        .win-btn:focus-visible svg {
-            opacity: 1;
-        }
-
-        .win-btn:hover {
-            filter: brightness(1.08);
-        }
-
-        .win-btn:active {
-            transform: scale(0.88);
-        }
-
-        .win-btn:focus-visible {
-            outline: 2px solid rgba(255, 255, 255, 0.75);
-            outline-offset: 2px;
-        }
-
+        .win-btn svg { width: 7.5px; height: 7.5px; opacity: 0; transition: opacity 0.15s ease; pointer-events: none; }
+        .window-controls:hover .win-btn svg, .win-btn:focus-visible svg { opacity: 1; }
+        .win-btn:hover { filter: brightness(1.08); }
+        .win-btn:active { transform: scale(0.88); }
+        .win-btn:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.75); outline-offset: 2px; }
         .win-close { background: #ff5f57; }
         .win-min { background: #febc2e; }
         .win-exp { background: #28c840; }
@@ -680,8 +537,7 @@
             flex: 1;
             width: 100%;
             padding: 24px 18px;
-            overflow-x: auto;
-            overflow-y: auto;
+            overflow: auto;
             font-family: var(--font-mono);
             scrollbar-width: thin;
             scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
@@ -699,20 +555,8 @@
             transition: background-color 0.2s var(--ease-smooth);
         }
 
-        .line:hover {
-            background-color: rgba(255, 255, 255, 0.045);
-        }
-
-        .num {
-            width: 26px;
-            color: rgba(148, 163, 184, 0.45);
-            user-select: none;
-            text-align: right;
-            margin-right: 18px;
-            flex-shrink: 0;
-            font-variant-numeric: tabular-nums;
-        }
-
+        .line:hover { background-color: rgba(255, 255, 255, 0.045); }
+        .num { width: 26px; color: rgba(148, 163, 184, 0.45); user-select: none; text-align: right; margin-right: 18px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
         .comment { color: #7f91a8; font-style: italic; }
         .selector { color: #fca5a5; }
         .prop { color: #7dd3fc; }
@@ -733,28 +577,9 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .progress-inline {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .progress-track {
-            width: 92px;
-            height: 5px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.09);
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.06);
-        }
-
-        .progress-fill {
-            width: 30%;
-            height: 100%;
-            border-radius: inherit;
-            background: linear-gradient(90deg, #34d399, #2dd4bf);
-            box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
-        }
+        .progress-inline { display: flex; align-items: center; gap: 10px; }
+        .progress-track { width: 92px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.06); }
+        .progress-fill { width: 30%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #34d399, #2dd4bf); box-shadow: 0 0 10px rgba(52, 211, 153, 0.45); }
 
         /* ==========================================
            DRAWER DO PDF (Vidro fosco sobreposto)
@@ -784,39 +609,13 @@
             backdrop-filter: blur(22px) saturate(160%);
             -webkit-backdrop-filter: blur(22px) saturate(160%);
             border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow:
-                0 16px 38px rgba(0, 0, 0, 0.32),
-                inset 0 1px 0 rgba(255, 255, 255, 0.18);
+            box-shadow: 0 16px 38px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.18);
             flex-shrink: 0;
         }
 
-        .pdf-badge {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            font-family: var(--font-mono);
-            font-size: 12px;
-            color: var(--text-primary);
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .pdf-dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 999px;
-            background: var(--accent);
-            box-shadow: 0 0 10px rgba(74, 222, 128, 0.75);
-            flex-shrink: 0;
-        }
-
-        .pdf-actions {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
+        .pdf-badge { display: flex; align-items: center; gap: 9px; font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pdf-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 10px rgba(74, 222, 128, 0.75); flex-shrink: 0; }
+        .pdf-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
         .pdf-action-btn {
             font-family: var(--font-sans);
@@ -833,21 +632,9 @@
             transition: color 0.2s var(--ease-smooth), border-color 0.2s var(--ease-smooth), background 0.2s var(--ease-smooth), transform 0.2s var(--ease-smooth);
         }
 
-        .pdf-action-btn:hover {
-            color: #ffffff;
-            border-color: rgba(74, 222, 128, 0.48);
-            background: rgba(74, 222, 128, 0.18);
-        }
-
-        .pdf-action-btn:active {
-            transform: scale(0.96);
-        }
-
-        .pdf-action-btn:focus-visible,
-        .btn:focus-visible {
-            outline: 2px solid var(--accent);
-            outline-offset: 2px;
-        }
+        .pdf-action-btn:hover { color: #ffffff; border-color: rgba(74, 222, 128, 0.48); background: rgba(74, 222, 128, 0.18); }
+        .pdf-action-btn:active { transform: scale(0.96); }
+        .pdf-action-btn:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
         .pdf-stage {
             flex: 1;
@@ -858,9 +645,7 @@
             backdrop-filter: blur(20px) saturate(145%);
             -webkit-backdrop-filter: blur(20px) saturate(145%);
             border: 1px solid rgba(255, 255, 255, 0.13);
-            box-shadow:
-                0 30px 75px rgba(0, 0, 0, 0.48),
-                inset 0 1px 0 rgba(255, 255, 255, 0.16);
+            box-shadow: 0 30px 75px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.16);
             display: flex;
             position: relative;
             overflow: hidden;
@@ -898,6 +683,23 @@
             background: #ffffff;
         }
 
+        .pdf-page-slot {
+            width: 100%;
+            max-width: 860px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .pdf-page-slot .pdf-page-canvas {
+            width: 100%;
+            height: auto;
+        }
+
         .pdf-status {
             margin: auto;
             display: flex;
@@ -913,36 +715,12 @@
             border: 1px solid rgba(255, 255, 255, 0.1);
         }
 
-        .spinner {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            border: 2px solid rgba(255, 255, 255, 0.16);
-            border-top-color: var(--accent);
-            animation: spin 0.8s linear infinite;
-        }
+        .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.16); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
+        .pdf-fallback { width: 100%; height: 100%; display: flex; flex-direction: column; }
+        .pdf-fallback-frame { width: 100%; height: 100%; min-height: 0; border: none; border-radius: 14px; background: #101620; }
 
-        .pdf-fallback {
-            width: 100%;
-            height: 100%;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .pdf-fallback-frame {
-            width: 100%;
-            height: 100%;
-            min-height: 0;
-            border: none;
-            border-radius: 14px;
-            background: #101620;
-        }
-
-        /* ESTADO ATIVO: Documento aberto */
         body.doc-open .editor-shell:not(.is-minimized):not(.is-closed) {
             opacity: 0.16;
             transform: translate3d(calc(var(--win-x) - 24px), var(--win-y), 0) scale(0.955);
@@ -950,22 +728,9 @@
             pointer-events: none;
         }
 
-        body.doc-open .desktop-icons {
-            opacity: 0.25;
-            filter: blur(3px);
-            pointer-events: none;
-            transition: opacity 0.35s var(--ease-smooth), filter 0.35s var(--ease-smooth);
-        }
-
-        body.doc-open .desktop-icon {
-            pointer-events: none;
-        }
-
-        body.doc-open .pdf-drawer {
-            transform: translate3d(0, 0, 0) scale(1);
-            opacity: 1;
-            pointer-events: auto;
-        }
+        body.doc-open .desktop-icons { opacity: 0.25; filter: blur(3px); pointer-events: none; }
+        body.doc-open .desktop-icon { pointer-events: none; }
+        body.doc-open .pdf-drawer { transform: translate3d(0, 0, 0) scale(1); opacity: 1; pointer-events: auto; }
 
         /* ==========================================
            PAINEL DIREITO: CARD GLASS 3D ESPECULAR
@@ -981,7 +746,6 @@
             z-index: 10;
         }
 
-        /* Wrapper isola entrada + perspective 3D da inclinação */
         .card-enter {
             width: 100%;
             max-width: 400px;
@@ -991,23 +755,10 @@
             animation: surgirSuave 0.6s var(--ease-drawer) 0.04s forwards;
         }
 
-        @keyframes surgirSuave {
-            to {
-                opacity: 1;
-                transform: translate3d(0, 0, 0) scale(1);
-            }
-        }
+        @keyframes surgirSuave { to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
 
-        .card {
-            position: relative;
-            width: 100%;
-            border-radius: 26px;
-            padding: 36px 32px;
-            transform-style: preserve-3d;
-            will-change: transform;
-        }
+        .card { position: relative; width: 100%; border-radius: 26px; padding: 36px 32px; transform-style: preserve-3d; will-change: transform; }
 
-        /* Superfície de vidro separada para NÃO achatar o translateZ dos filhos */
         .card-surface {
             position: absolute;
             inset: 0;
@@ -1016,70 +767,28 @@
             pointer-events: none;
             overflow: hidden;
             transform: translateZ(0);
-            background: linear-gradient(
-                145deg,
-                rgba(255, 255, 255, 0.11) 0%,
-                rgba(13, 19, 30, 0.5) 45%,
-                rgba(8, 13, 22, 0.64) 100%
-            );
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.11) 0%, rgba(13, 19, 30, 0.5) 45%, rgba(8, 13, 22, 0.64) 100%);
             backdrop-filter: blur(28px) saturate(165%);
             -webkit-backdrop-filter: blur(28px) saturate(165%);
             border: 1px solid rgba(255, 255, 255, 0.14);
-            box-shadow:
-                0 34px 80px rgba(0, 0, 0, 0.5),
-                inset 0 1px 0 rgba(255, 255, 255, 0.24),
-                inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+            box-shadow: 0 34px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
         }
 
-        /* Reflexo dinâmico que acompanha o cursor */
         .card-glare {
             position: absolute;
             inset: 0;
             opacity: var(--glare-o, 0);
-            background: radial-gradient(
-                360px circle at var(--mx, 50%) var(--my, 25%),
-                rgba(255, 255, 255, 0.18),
-                rgba(125, 211, 252, 0.06) 36%,
-                transparent 68%
-            );
+            background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 25%), rgba(255, 255, 255, 0.18), rgba(125, 211, 252, 0.06) 36%, transparent 68%);
             transition: opacity 0.35s var(--ease-smooth);
             pointer-events: none;
         }
 
-        .card-content {
-            position: relative;
-            z-index: 1;
-            transform-style: preserve-3d;
-        }
+        .card-content { position: relative; z-index: 1; transform-style: preserve-3d; }
 
-        h1 {
-            font-size: 26px;
-            color: #ffffff;
-            margin-bottom: 10px;
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            line-height: 1.2;
-            transform: translateZ(26px);
-        }
+        h1 { font-size: 26px; color: #ffffff; margin-bottom: 10px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; transform: translateZ(26px); }
+        #card-description { font-size: 14.5px; color: #b4c2d4; line-height: 1.62; margin-bottom: 24px; min-height: 46px; transform: translateZ(16px); transition: opacity 0.18s var(--ease-smooth); }
+        .btn-group { display: flex; flex-direction: column; gap: 11px; transform-style: preserve-3d; }
 
-        #card-description {
-            font-size: 14.5px;
-            color: #b4c2d4;
-            line-height: 1.62;
-            margin-bottom: 24px;
-            min-height: 46px;
-            transform: translateZ(16px);
-            transition: opacity 0.18s var(--ease-smooth);
-        }
-
-        .btn-group {
-            display: flex;
-            flex-direction: column;
-            gap: 11px;
-            transform-style: preserve-3d;
-        }
-
-        /* Botões em vidro translúcido com brilho deslizante */
         .btn {
             position: relative;
             overflow: hidden;
@@ -1097,224 +806,84 @@
             color: #d1fae5;
             background: linear-gradient(135deg, rgba(74, 222, 128, 0.16), rgba(45, 212, 191, 0.08));
             border: 1px solid rgba(74, 222, 128, 0.28);
-            box-shadow:
-                0 8px 24px rgba(0, 0, 0, 0.18),
-                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2);
             cursor: pointer;
             transform: translateZ(30px);
-            transition:
-                background 0.24s var(--ease-smooth),
-                border-color 0.24s var(--ease-smooth),
-                box-shadow 0.24s var(--ease-smooth),
-                color 0.24s var(--ease-smooth),
-                transform 0.24s var(--ease-smooth);
+            transition: background 0.24s var(--ease-smooth), border-color 0.24s var(--ease-smooth), box-shadow 0.24s var(--ease-smooth), color 0.24s var(--ease-smooth), transform 0.24s var(--ease-smooth);
         }
 
-        .btn::after {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.18) 50%, transparent 78%);
-            transform: translateX(-115%);
-            transition: transform 0.65s var(--ease-drawer);
-            pointer-events: none;
-        }
-
-        .btn:hover::after {
-            transform: translateX(115%);
-        }
-
-        .btn-secondary {
-            color: #e2e8f0;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.03));
-            border-color: rgba(255, 255, 255, 0.15);
-            box-shadow:
-                0 8px 24px rgba(0, 0, 0, 0.16),
-                inset 0 1px 0 rgba(255, 255, 255, 0.16);
-        }
-
-        .btn:hover {
-            color: #ffffff;
-            background: linear-gradient(135deg, rgba(74, 222, 128, 0.28), rgba(45, 212, 191, 0.15));
-            border-color: rgba(74, 222, 128, 0.56);
-            box-shadow:
-                0 12px 30px rgba(16, 185, 129, 0.18),
-                inset 0 1px 0 rgba(255, 255, 255, 0.26);
-            transform: translateZ(36px) scale(1.015);
-        }
-
-        .btn-secondary:hover {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06));
-            border-color: rgba(255, 255, 255, 0.3);
-            box-shadow:
-                0 12px 28px rgba(0, 0, 0, 0.24),
-                inset 0 1px 0 rgba(255, 255, 255, 0.26);
-        }
-
-        .btn[aria-pressed="true"] {
-            color: #ffffff;
-            background: linear-gradient(135deg, rgba(74, 222, 128, 0.3), rgba(45, 212, 191, 0.18));
-            border-color: rgba(74, 222, 128, 0.62);
-        }
-
-        .btn:active {
-            transform: translateZ(24px) scale(0.985);
-        }
-
-        .btn-arrow {
-            width: 16px;
-            height: 16px;
-            flex-shrink: 0;
-            opacity: 0.72;
-            transition: transform 0.24s var(--ease-smooth), opacity 0.24s var(--ease-smooth);
-        }
-
-        .btn:hover .btn-arrow {
-            transform: translateX(3px);
-            opacity: 1;
-        }
+        .btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 22%, rgba(255, 255, 255, 0.18) 50%, transparent 78%); transform: translateX(-115%); transition: transform 0.65s var(--ease-drawer); pointer-events: none; }
+        .btn:hover::after { transform: translateX(115%); }
+        .btn-secondary { color: #e2e8f0; background: linear-gradient(135deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.03)); border-color: rgba(255, 255, 255, 0.15); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
+        .btn:hover { color: #ffffff; background: linear-gradient(135deg, rgba(74, 222, 128, 0.28), rgba(45, 212, 191, 0.15)); border-color: rgba(74, 222, 128, 0.56); box-shadow: 0 12px 30px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.26); transform: translateZ(36px) scale(1.015); }
+        .btn-secondary:hover { background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.06)); border-color: rgba(255, 255, 255, 0.3); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.26); }
+        .btn[aria-pressed="true"] { color: #ffffff; background: linear-gradient(135deg, rgba(74, 222, 128, 0.3), rgba(45, 212, 191, 0.18)); border-color: rgba(74, 222, 128, 0.62); }
+        .btn:active { transform: translateZ(24px) scale(0.985); }
+        .btn-arrow { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.72; transition: transform 0.24s var(--ease-smooth), opacity 0.24s var(--ease-smooth); }
+        .btn:hover .btn-arrow { transform: translateX(3px); opacity: 1; }
 
         /* ==========================================
            RESPONSIVO (MOBILE)
            ========================================== */
         @media (max-width: 768px) {
-            body {
-                flex-direction: column;
-            }
-
-            .left-panel {
-                width: 100%;
-                min-height: 56vh;
-                min-height: 56dvh;
-                align-items: center;
-                padding: 18px 14px 108px 14px;
-                transition: min-height 0.55s var(--ease-drawer);
-            }
-
-            .desktop-icon {
-                width: 84px;
-                padding: 6px 4px;
-            }
-
-            .desktop-thumb {
-                width: 50px;
-                height: 46px;
-            }
-
-            .desktop-label {
-                font-size: 11px;
-                max-width: 80px;
-            }
-
+            body { flex-direction: column; }
+            .left-panel { width: 100%; min-height: 56vh; min-height: 56dvh; align-items: center; padding: 18px 14px 108px 14px; transition: min-height 0.55s var(--ease-drawer); }
+            .desktop-icon { width: 84px; padding: 6px 4px; }
+            .desktop-thumb { width: 50px; height: 46px; }
+            .desktop-label { font-size: 11px; max-width: 80px; }
             .desktop-icon[data-pos="cmd"] { left: 8%; top: 10%; }
             .desktop-icon[data-pos="cv"] { left: 60%; top: 12%; }
             .desktop-icon[data-pos="portfolio"] { left: 18%; top: 44%; }
             .desktop-icon[data-pos="email"] { left: 62%; top: 46%; }
+            .editor-shell { width: 100%; min-height: 0; max-height: none; border-radius: 18px; --win-x: 0px !important; --win-y: 0px !important; }
+            .editor-shell.is-expanded { width: 100%; min-height: 0; }
+            .editor-header { cursor: default; }
+            .editor { padding: 18px 10px; }
+            .line { font-size: 12.5px; padding: 2px 6px; }
+            .pdf-drawer { padding: 14px 14px 104px 14px; transform: translate3d(0, 102%, 0) scale(0.98); }
+            .pdf-stage { padding: 6px; border-radius: 18px; }
+            body.doc-open .left-panel { min-height: 78vh; min-height: 78dvh; }
+            body.doc-open .editor-shell:not(.is-minimized):not(.is-closed) { transform: translate3d(0, -18px, 0) scale(0.96); }
+            body.doc-open .pdf-drawer { transform: translate3d(0, 0, 0) scale(1); }
+            .preview { width: 100%; padding: 0 14px 36px 14px; margin-top: -86px; }
+            .card-enter { max-width: 100%; }
+            .card { padding: 28px 22px; border-radius: 22px; }
+            .restore-tab { left: 14px; bottom: 14px; }
+        }
 
+        /* Paralaxe mobile (giroscópio) isolada para não interferir no desktop */
+        @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
             .editor-shell {
-                width: 100%;
-                min-height: 0;
-                max-height: none;
-                border-radius: 18px;
-                --win-x: 0px !important;
-                --win-y: 0px !important;
+                --win-skew-x: 0deg;
+                --win-skew-y: 0deg;
+                --win-sx: 1;
+                --win-sy: 1;
             }
-
-            .editor-shell.is-expanded {
-                width: 100%;
-                min-height: 0;
+            .ambient-bg .orb {
+                --orb-x: calc(var(--tx, 0) * -22px);
+                --orb-y: calc(var(--ty, 0) * -22px);
             }
-
-            .editor-header {
-                cursor: default;
-            }
-
-            .editor {
-                padding: 18px 10px;
-            }
-
-            .line {
-                font-size: 12.5px;
-                padding: 2px 6px;
-            }
-
-            .pdf-drawer {
-                padding: 14px 14px 104px 14px;
-                transform: translate3d(0, 102%, 0) scale(0.98);
-            }
-
-            .pdf-stage {
-                padding: 6px;
-                border-radius: 18px;
-            }
-
-            body.doc-open .left-panel {
-                min-height: 78vh;
-                min-height: 78dvh;
-            }
-
-            body.doc-open .editor-shell:not(.is-minimized):not(.is-closed) {
-                transform: translate3d(0, -18px, 0) scale(0.96);
-            }
-
-            body.doc-open .pdf-drawer {
-                transform: translate3d(0, 0, 0) scale(1);
-            }
-
-            .preview {
-                width: 100%;
-                padding: 0 14px 36px 14px;
-                margin-top: -86px;
-            }
-
-            .card-enter {
-                max-width: 100%;
-            }
-
-            .card {
-                padding: 28px 22px;
-                border-radius: 22px;
-            }
-
-            .restore-tab {
-                left: 14px;
-                bottom: 14px;
-            }
+            .desktop-icon { translate: calc(var(--tx, 0) * 8px) calc(var(--ty, 0) * 8px); }
+            .desktop-icon[data-pos="cv"],
+            .desktop-icon[data-pos="portfolio"] { translate: calc(var(--tx, 0) * 14px) calc(var(--ty, 0) * 14px); }
+            .editor-shell, .pdf-toolbar { translate: calc(var(--tx, 0) * 6px) calc(var(--ty, 0) * 6px); }
+            .card-enter, .restore-tab { translate: calc(var(--tx, 0) * 10px) calc(var(--ty, 0) * 8px); }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            .orb,
-            .spinner,
-            .card-enter,
-            .desktop-icons,
-            .desktop-icon,
-            .desktop-thumb,
-            .editor-shell,
-            .pdf-drawer,
-            .btn,
-            .btn::after,
-            .btn-arrow,
-            .pdf-action-btn,
-            .win-btn,
-            .window-glare,
-            .restore-tab,
-            .restore-tab-chevron,
-            .card-glare,
+            .orb, .spinner, .card-enter, .desktop-icons, .desktop-icon, .desktop-thumb,
+            .editor-shell, .pdf-drawer, .btn, .btn::after, .btn-arrow, .pdf-action-btn,
+            .win-btn, .window-glare, .restore-tab, .restore-tab-chevron, .card-glare,
             #card-description {
                 transition: none !important;
                 animation: none !important;
             }
-
-            .card-enter {
-                opacity: 1;
-                transform: none;
-            }
+            .card-enter { opacity: 1; transform: none; }
         }
     </style>
 </head>
 <body>
 
-    <!-- Fundo atmosférico fluido com orbes suaves -->
     <div class="ambient-bg" aria-hidden="true">
         <div class="orb orb-1"></div>
         <div class="orb orb-2"></div>
@@ -1322,9 +891,7 @@
     </div>
     <div class="ambient-grain" aria-hidden="true"></div>
 
-    <!-- LADO ESQUERDO (DESKTOP) / TOPO (MOBILE): IDE DE VIDRO + PDF -->
     <main class="left-panel" id="desktop-stage">
-        <!-- Arquivos soltos no fundo estilo macOS / iMac -->
         <div class="desktop-icons" aria-label="Arquivos da área de trabalho">
             <button type="button" class="desktop-icon" id="desktop-cmd" data-pos="cmd" data-window-active="true" aria-label="Abrir ou restaurar janela mariobruno.dev (cmd.exe)" title="cmd.exe">
                 <span class="desktop-thumb" aria-hidden="true">
@@ -1406,19 +973,13 @@
             <div class="editor-header" id="editor-drag-handle" title="Arraste para mover a janela · Duplo clique para expandir">
                 <div class="window-controls">
                     <button type="button" class="win-btn win-close" id="win-close-btn" aria-label="Fechar janela" title="Fechar">
-                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-                            <path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/>
-                        </svg>
+                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
                     </button>
                     <button type="button" class="win-btn win-min" id="win-min-btn" aria-label="Minimizar janela" title="Minimizar">
-                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
-                            <path d="M2.2 6h7.6"/>
-                        </svg>
+                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M2.2 6h7.6"/></svg>
                     </button>
                     <button type="button" class="win-btn win-exp" id="win-exp-btn" aria-label="Expandir ou restaurar janela" title="Expandir / Restaurar">
-                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M7.2 2.2h2.6v2.6M4.8 9.8H2.2V7.2M9.8 2.2L6.6 5.4M2.2 9.8l3.2-3.2"/>
-                        </svg>
+                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7.2 2.2h2.6v2.6M4.8 9.8H2.2V7.2M9.8 2.2L6.6 5.4M2.2 9.8l3.2-3.2"/></svg>
                     </button>
                 </div>
                 <span class="editor-tab">mariobruno.dev</span>
@@ -1442,9 +1003,7 @@
             <div class="editor-footer">
                 <span>Ln 11, Col 1 · UTF-8</span>
                 <div class="progress-inline">
-                    <div class="progress-track" aria-hidden="true">
-                        <div class="progress-fill"></div>
-                    </div>
+                    <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
                     <span>30%</span>
                 </div>
             </div>
@@ -1468,14 +1027,10 @@
         </section>
     </main>
 
-    <!-- LADO DIREITO (DESKTOP) / BASE (MOBILE): CARD DE VIDRO 3D -->
     <aside class="preview">
         <div class="card-enter">
             <div class="card" id="interactive-card">
-                <div class="card-surface" aria-hidden="true">
-                    <div class="card-glare"></div>
-                </div>
-
+                <div class="card-surface" aria-hidden="true"><div class="card-glare"></div></div>
                 <div class="card-content">
                     <h1>mariobruno.dev 👋</h1>
                     <p id="card-description">Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
@@ -1483,21 +1038,15 @@
                     <div class="btn-group">
                         <a href="/cv" id="resume-btn" class="btn" aria-pressed="false">
                             <span class="btn-label">Currículo</span>
-                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-                            </svg>
+                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </a>
                         <a href="/portfolio" id="portfolio-btn" class="btn" aria-pressed="false">
                             <span class="btn-label">Portfólio</span>
-                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
-                            </svg>
+                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                         </a>
                         <a href="mailto:hello@mariobruno.dev" class="btn btn-secondary">
                             <span class="btn-label">Me mande um e-mail</span>
-                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
-                            </svg>
+                            <svg class="btn-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                         </a>
                     </div>
                 </div>
@@ -1505,18 +1054,13 @@
         </div>
     </aside>
 
-    <!-- Abinha na base da página para restaurar a janela minimizada -->
     <button type="button" class="restore-tab" id="window-restore-tab" aria-hidden="true" aria-label="Restaurar janela mariobruno.dev" title="Restaurar janela mariobruno.dev" inert>
         <span class="restore-tab-icon" aria-hidden="true">
-            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 5.5 7.5 8 4 10.5"/><path d="M9 10.5h3"/>
-            </svg>
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5 7.5 8 4 10.5"/><path d="M9 10.5h3"/></svg>
         </span>
         <span class="restore-tab-dot" aria-hidden="true"></span>
         <span class="restore-tab-label">mariobruno.dev</span>
-        <svg class="restore-tab-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 10l4-4 4 4"/>
-        </svg>
+        <svg class="restore-tab-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10l4-4 4 4"/></svg>
     </button>
 
     <script type="module">
@@ -1561,16 +1105,26 @@
         };
 
         let activeDocKey = null;
+        let renderToken = 0;
         let textSwapTimer = null;
         let pdfjsPromise = null;
 
         const docPromises = new Map();
         const renderedContainers = new Map();
         const renderingKeys = new Set();
+        const pdfObservers = new Map();
 
         const isFileProtocol = window.location.protocol === 'file:';
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const saveDataEnabled = Boolean(navigator.connection && navigator.connection.saveData);
+
+        function disconnectObserver(key) {
+            const observer = pdfObservers.get(key);
+            if (observer) {
+                observer.disconnect();
+                pdfObservers.delete(key);
+            }
+        }
 
         function resolvePdfUrl(pdfUrl) {
             if (isFileProtocol) return pdfUrl.replace(/^\//, '');
@@ -1584,7 +1138,6 @@
             return null;
         }
 
-        // Carrega PDF.js sob demanda (abertura inicial instantânea)
         function loadPdfJs() {
             if (!pdfjsPromise) {
                 pdfjsPromise = import(PDFJS_URL)
@@ -1622,7 +1175,6 @@
             viewer.hidden = true;
             fallbackEl.hidden = false;
             fallbackEl.replaceChildren();
-
             const frame = document.createElement('iframe');
             frame.className = 'pdf-fallback-frame';
             frame.title = 'Visualizador PDF';
@@ -1630,11 +1182,15 @@
             fallbackEl.appendChild(frame);
         }
 
-        async function renderPageToCanvas(pdfDoc, pageNum, container) {
+        async function renderPageToCanvas(pdfDoc, pageNum, targetEl, shouldCancel) {
+            if (shouldCancel()) return;
             const page = await pdfDoc.getPage(pageNum);
+            if (shouldCancel()) return;
+
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const base = page.getViewport({ scale: 1 });
-            const availableWidth = Math.min(Math.max(viewer.clientWidth - 24, 360), 860);
+            const widthSource = viewer.clientWidth || Math.min(window.innerWidth - 64, 860);
+            const availableWidth = Math.min(Math.max(widthSource - 24, 320), 860);
             const cssScale = availableWidth / base.width;
             const viewport = page.getViewport({ scale: cssScale * dpr });
 
@@ -1647,11 +1203,14 @@
             if (!ctx) throw new Error('Contexto 2D indisponível');
 
             await page.render({ canvasContext: ctx, viewport }).promise;
-            container.appendChild(canvas);
+            if (!shouldCancel()) targetEl.appendChild(canvas);
         }
 
         async function showDocument(doc) {
             const { key, pdfUrl, fileName } = doc;
+            const token = ++renderToken;
+            const isCancelled = () => token !== renderToken;
+
             fallbackEl.hidden = true;
             fallbackEl.replaceChildren();
             viewer.hidden = false;
@@ -1685,23 +1244,78 @@
 
             try {
                 const pdfDoc = await getPdfDocument(key, pdfUrl);
-                if (renderedContainers.get(key) !== container) return;
+                if (renderedContainers.get(key) !== container || isCancelled()) return;
 
-                await renderPageToCanvas(pdfDoc, 1, container);
+                // Renderiza a página 1 imediatamente
+                await renderPageToCanvas(pdfDoc, 1, container, isCancelled);
                 status.remove();
 
-                for (let i = 2; i <= pdfDoc.numPages; i++) {
-                    if (renderedContainers.get(key) !== container) return;
-                    await new Promise((resolve) => requestAnimationFrame(resolve));
-                    await renderPageToCanvas(pdfDoc, i, container);
+                if (pdfDoc.numPages <= 1) return;
+
+                // Lazy-render exclusivo para portfolio.pdf
+                if (key === 'portfolio' && 'IntersectionObserver' in window) {
+                    const firstPage = await pdfDoc.getPage(1);
+                    const firstVp = firstPage.getViewport({ scale: 1 });
+                    const defaultRatio = `${firstVp.width} / ${firstVp.height}`;
+                    const renderedPages = new Set([1]);
+
+                    const observer = new IntersectionObserver((entries) => {
+                        for (const entry of entries) {
+                            if (!entry.isIntersecting || activeDocKey !== key) continue;
+                            const slot = entry.target;
+                            const pageNum = Number(slot.dataset.page);
+                            if (renderedPages.has(pageNum)) continue;
+
+                            renderedPages.add(pageNum);
+                            observer.unobserve(slot);
+                            renderPageToCanvas(pdfDoc, pageNum, slot, () => activeDocKey !== key)
+                                .then(() => {
+                                    if (activeDocKey === key) {
+                                        slot.style.aspectRatio = 'auto';
+                                        slot.style.background = 'transparent';
+                                        slot.style.border = 'none';
+                                    } else {
+                                        renderedPages.delete(pageNum);
+                                        observer.observe(slot);
+                                    }
+                                })
+                                .catch((err) => {
+                                    console.error(`Falha ao renderizar página ${pageNum} de ${pdfUrl}:`, err);
+                                });
+                        }
+                    }, {
+                        root: viewer,
+                        rootMargin: '400px 0px'
+                    });
+
+                    pdfObservers.set(key, observer);
+
+                    for (let i = 2; i <= pdfDoc.numPages; i++) {
+                        if (isCancelled()) {
+                            disconnectObserver(key);
+                            return;
+                        }
+                        const slot = document.createElement('div');
+                        slot.className = 'pdf-page-slot';
+                        slot.dataset.page = String(i);
+                        slot.style.aspectRatio = defaultRatio;
+                        container.appendChild(slot);
+                        observer.observe(slot);
+                    }
+                } else {
+                    // Renderização direta para o cv.pdf (poucas páginas)
+                    for (let i = 2; i <= pdfDoc.numPages; i++) {
+                        if (renderedContainers.get(key) !== container || isCancelled()) return;
+                        await new Promise((resolve) => requestAnimationFrame(resolve));
+                        await renderPageToCanvas(pdfDoc, i, container, isCancelled);
+                    }
                 }
             } catch (err) {
                 console.error(`Falha ao renderizar ${pdfUrl}:`, err);
+                disconnectObserver(key);
                 renderedContainers.delete(key);
                 container.remove();
-                if (activeDocKey === key) {
-                    showFallbackIframe(pdfUrl);
-                }
+                if (activeDocKey === key) showFallbackIframe(pdfUrl);
             } finally {
                 renderingKeys.delete(key);
             }
@@ -1728,12 +1342,7 @@
             glare.style.setProperty('--mx', `${currentMx.toFixed(1)}%`);
             glare.style.setProperty('--my', `${currentMy.toFixed(1)}%`);
 
-            const settled =
-                !isHovering &&
-                Math.abs(targetRx - currentRx) < 0.05 &&
-                Math.abs(targetRy - currentRy) < 0.05 &&
-                Math.abs(targetScale - currentScale) < 0.002;
-
+            const settled = !isHovering && Math.abs(targetRx - currentRx) < 0.05 && Math.abs(targetRy - currentRy) < 0.05 && Math.abs(targetScale - currentScale) < 0.002;
             if (!settled) {
                 rafId = requestAnimationFrame(animateCard);
             } else {
@@ -1743,35 +1352,26 @@
         }
 
         if (!prefersReducedMotion) {
-            const updateRect = () => {
-                cardRect = card.getBoundingClientRect();
-            };
-
+            const updateRect = () => { cardRect = card.getBoundingClientRect(); };
             card.addEventListener('pointerenter', (e) => {
-                if (e.pointerType !== 'mouse') return;
-                updateRect();
-                glare.style.setProperty('--glare-o', '1');
+                if (e.pointerType === 'mouse') {
+                    updateRect();
+                    glare.style.setProperty('--glare-o', '1');
+                }
             });
-
             card.addEventListener('pointermove', (e) => {
                 if (e.pointerType !== 'mouse') return;
                 if (!cardRect) updateRect();
                 const px = (e.clientX - cardRect.left) / cardRect.width;
                 const py = (e.clientY - cardRect.top) / cardRect.height;
-                const x = px - 0.5;
-                const y = py - 0.5;
-                const intensidade = 16;
-
                 isHovering = true;
-                targetRx = -y * intensidade;
-                targetRy = x * intensidade;
+                targetRx = -(py - 0.5) * 16;
+                targetRy = (px - 0.5) * 16;
                 targetScale = 0.99;
                 targetMx = px * 100;
                 targetMy = py * 100;
-
                 if (!rafId) rafId = requestAnimationFrame(animateCard);
             });
-
             card.addEventListener('pointerleave', (e) => {
                 if (e.pointerType !== 'mouse') return;
                 isHovering = false;
@@ -1782,10 +1382,7 @@
                 glare.style.setProperty('--glare-o', '0');
                 if (!rafId) rafId = requestAnimationFrame(animateCard);
             });
-
-            window.addEventListener('resize', () => {
-                cardRect = null;
-            }, { passive: true });
+            window.addEventListener('resize', () => { cardRect = null; }, { passive: true });
         }
 
         function swapText(newText) {
@@ -1804,9 +1401,7 @@
         function updateUrl(path, state) {
             if (isFileProtocol) return;
             try {
-                if (window.location.pathname !== path) {
-                    window.history.pushState(state, '', path);
-                }
+                if (window.location.pathname !== path) window.history.pushState(state, '', path);
             } catch (_) {}
         }
 
@@ -1826,51 +1421,33 @@
                 const doc = DOCS[docKey];
                 activeDocKey = docKey;
                 resetWinTilt();
-
                 pdfLabel.textContent = doc.fileName;
                 pdfExternalLink.href = resolvePdfUrl(doc.pdfUrl);
-
                 document.body.classList.add('doc-open');
                 pdfDrawer.setAttribute('aria-hidden', 'false');
                 pdfDrawer.inert = false;
                 syncButtons();
                 swapText(doc.text);
                 document.title = doc.title;
-
                 showDocument(doc);
                 if (shouldUpdateUrl) updateUrl(doc.path, { doc: docKey });
             } else {
                 activeDocKey = null;
+                renderToken++;
                 document.body.classList.remove('doc-open');
                 pdfDrawer.setAttribute('aria-hidden', 'true');
                 pdfDrawer.inert = true;
                 syncButtons();
                 swapText(INITIAL_TEXT);
                 document.title = DEFAULT_TITLE;
-
                 if (shouldUpdateUrl) updateUrl('/', { doc: null });
             }
         }
 
-        portfolioBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            setDocState(activeDocKey === 'portfolio' ? null : 'portfolio', true);
-        });
-
-        resumeBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            setDocState(activeDocKey === 'cv' ? null : 'cv', true);
-        });
-
-        pdfCloseBtn.addEventListener('click', () => {
-            setDocState(null, true);
-        });
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && activeDocKey) {
-                setDocState(null, true);
-            }
-        });
+        portfolioBtn.addEventListener('click', (e) => { e.preventDefault(); setDocState(activeDocKey === 'portfolio' ? null : 'portfolio', true); });
+        resumeBtn.addEventListener('click', (e) => { e.preventDefault(); setDocState(activeDocKey === 'cv' ? null : 'cv', true); });
+        pdfCloseBtn.addEventListener('click', () => setDocState(null, true));
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && activeDocKey) setDocState(null, true); });
 
         const desktopStage = document.getElementById('desktop-stage');
         const editorShell = document.getElementById('editor-shell');
@@ -1884,14 +1461,11 @@
         const desktopPortfolio = document.getElementById('desktop-portfolio');
         const windowRestoreTab = document.getElementById('window-restore-tab');
 
-        // Estado da janela estilo iMac (sempre aberta ao iniciar)
-        let winState = 'open'; // 'open' | 'minimized' | 'closed'
+        let winState = 'open';
         let winExpanded = false;
-        let winX = 0;
-        let winY = 0;
+        let winX = 0, winY = 0;
         let closeResetTimer = null;
 
-        // Tilt 3D + reflexo suave para a janela (bem mais sutil que o card do menu)
         let winTargetRx = 0, winTargetRy = 0, winTargetScale = 1;
         let winCurrentRx = 0, winCurrentRy = 0, winCurrentScale = 1;
         let winTargetMx = 50, winTargetMy = 25;
@@ -1900,13 +1474,10 @@
         let winRafId = null;
         let winHoverRect = null;
 
+        let isDragging = false;
+
         function canTiltWindow() {
-            return !prefersReducedMotion &&
-                window.innerWidth > 768 &&
-                winState === 'open' &&
-                !winExpanded &&
-                !isDragging &&
-                !activeDocKey;
+            return !prefersReducedMotion && window.innerWidth > 768 && winState === 'open' && !winExpanded && !isDragging && !activeDocKey;
         }
 
         function animateWindowTilt() {
@@ -1923,12 +1494,7 @@
             windowGlare.style.setProperty('--wmx', `${winCurrentMx.toFixed(1)}%`);
             windowGlare.style.setProperty('--wmy', `${winCurrentMy.toFixed(1)}%`);
 
-            const settled =
-                !isWinHovering &&
-                Math.abs(winTargetRx - winCurrentRx) < 0.03 &&
-                Math.abs(winTargetRy - winCurrentRy) < 0.03 &&
-                Math.abs(winTargetScale - winCurrentScale) < 0.0005;
-
+            const settled = !isWinHovering && Math.abs(winTargetRx - winCurrentRx) < 0.03 && Math.abs(winTargetRy - winCurrentRy) < 0.03 && Math.abs(winTargetScale - winCurrentScale) < 0.0005;
             if (!settled) {
                 winRafId = requestAnimationFrame(animateWindowTilt);
             } else {
@@ -1970,28 +1536,21 @@
                 editorShell.classList.add('is-tilting');
                 windowGlare.style.setProperty('--wglare-o', '1');
             });
-
             editorShell.addEventListener('pointermove', (e) => {
                 if (e.pointerType !== 'mouse' || !canTiltWindow()) return;
                 if (!winHoverRect) winHoverRect = editorShell.getBoundingClientRect();
                 const px = (e.clientX - winHoverRect.left) / winHoverRect.width;
                 const py = (e.clientY - winHoverRect.top) / winHoverRect.height;
-                const x = px - 0.5;
-                const y = py - 0.5;
-                const intensidadeSuave = 4.5;
-
                 isWinHovering = true;
                 editorShell.classList.add('is-tilting');
-                winTargetRx = -y * intensidadeSuave;
-                winTargetRy = x * intensidadeSuave;
+                winTargetRx = -(py - 0.5) * 4.5;
+                winTargetRy = (px - 0.5) * 4.5;
                 winTargetScale = 0.997;
                 winTargetMx = px * 100;
                 winTargetMy = py * 100;
                 windowGlare.style.setProperty('--wglare-o', '1');
-
                 if (!winRafId) winRafId = requestAnimationFrame(animateWindowTilt);
             });
-
             editorShell.addEventListener('pointerleave', (e) => {
                 if (e.pointerType !== 'mouse') return;
                 isWinHovering = false;
@@ -2000,11 +1559,8 @@
                 winTargetRy = 0;
                 winTargetScale = 1;
                 windowGlare.style.setProperty('--wglare-o', '0');
-                if (!winRafId && (winCurrentRx !== 0 || winCurrentRy !== 0 || winCurrentScale !== 1)) {
-                    winRafId = requestAnimationFrame(animateWindowTilt);
-                } else if (!winRafId) {
-                    editorShell.classList.remove('is-tilting');
-                }
+                if (!winRafId && (winCurrentRx !== 0 || winCurrentRy !== 0 || winCurrentScale !== 1)) winRafId = requestAnimationFrame(animateWindowTilt);
+                else if (!winRafId) editorShell.classList.remove('is-tilting');
             });
         }
 
@@ -2022,15 +1578,9 @@
             const baseLeft = winRect.left - stageRect.left - winX;
             const baseTop = winRect.top - stageRect.top - winY;
             const pad = 16;
-
-            const minX = Math.min(pad - baseLeft, 0);
-            const maxX = Math.max(stageRect.width - pad - winRect.width - baseLeft, 0);
-            const minY = Math.min(pad - baseTop, 0);
-            const maxY = Math.max(stageRect.height - pad - winRect.height - baseTop, 0);
-
             return {
-                x: Math.max(minX, Math.min(maxX, nextX)),
-                y: Math.max(minY, Math.min(maxY, nextY))
+                x: Math.max(Math.min(pad - baseLeft, 0), Math.min(Math.max(stageRect.width - pad - winRect.width - baseLeft, 0), nextX)),
+                y: Math.max(Math.min(pad - baseTop, 0), Math.min(Math.max(stageRect.height - pad - winRect.height - baseTop, 0), nextY))
             };
         }
 
@@ -2038,37 +1588,19 @@
             const winRect = editorShell.getBoundingClientRect();
             const tabRect = windowRestoreTab.getBoundingClientRect();
             const isMobile = window.innerWidth <= 768;
-            const leftEdge = isMobile ? 14 : 24;
-            const bottomEdge = window.innerHeight - (isMobile ? 14 : 18);
-            const tabW = tabRect.width || 180;
-            const tabH = tabRect.height || 44;
-            const targetX = leftEdge + tabW / 2;
-            const targetY = bottomEdge - tabH / 2;
-            const dx = targetX - (winRect.left + winRect.width / 2);
-            const dy = targetY - (winRect.top + winRect.height / 2);
+            const dx = (isMobile ? 14 : 24) + (tabRect.width || 180) / 2 - (winRect.left + winRect.width / 2);
+            const dy = window.innerHeight - (isMobile ? 14 : 18) - (tabRect.height || 44) / 2 - (winRect.top + winRect.height / 2);
             editorShell.style.setProperty('--genie-x', `${dx.toFixed(1)}px`);
             editorShell.style.setProperty('--genie-y', `${dy.toFixed(1)}px`);
         }
 
-        // Física leve de gelatina ao arrastar a janela com o mouse
-        let jellySkewX = 0, jellySkewY = 0;
-        let jellyVelSkewX = 0, jellyVelSkewY = 0;
-        let jellyTargetSkewX = 0, jellyTargetSkewY = 0;
-        let jellySx = 1, jellySy = 1;
-        let jellyVelSx = 0, jellyVelSy = 0;
-        let jellyTargetSx = 1, jellyTargetSy = 1;
-        let jellyRafId = null;
-        let lastDragX = 0, lastDragY = 0, lastDragTime = 0;
-
-        function clampNum(v, min, max) {
-            return Math.max(min, Math.min(max, v));
-        }
+        let jellySkewX = 0, jellySkewY = 0, jellyVelSkewX = 0, jellyVelSkewY = 0, jellyTargetSkewX = 0, jellyTargetSkewY = 0;
+        let jellySx = 1, jellySy = 1, jellyVelSx = 0, jellyVelSy = 0, jellyTargetSx = 1, jellyTargetSy = 1;
+        let jellyRafId = null, lastDragX = 0, lastDragY = 0, lastDragTime = 0;
+        const clampNum = (v, min, max) => Math.max(min, Math.min(max, v));
 
         function animateJelly() {
-            const stiffness = 0.24;
-            const damping = 0.72;
-
-            // Durante o arraste, relaxa o alvo caso o mouse pare
+            const stiffness = 0.24, damping = 0.72;
             if (isDragging) {
                 jellyTargetSkewX *= 0.8;
                 jellyTargetSkewY *= 0.8;
@@ -2080,12 +1612,10 @@
                 jellyTargetSx = 1;
                 jellyTargetSy = 1;
             }
-
             jellyVelSkewX = (jellyVelSkewX + (jellyTargetSkewX - jellySkewX) * stiffness) * damping;
             jellyVelSkewY = (jellyVelSkewY + (jellyTargetSkewY - jellySkewY) * stiffness) * damping;
             jellyVelSx = (jellyVelSx + (jellyTargetSx - jellySx) * stiffness) * damping;
             jellyVelSy = (jellyVelSy + (jellyTargetSy - jellySy) * stiffness) * damping;
-
             jellySkewX += jellyVelSkewX;
             jellySkewY += jellyVelSkewY;
             jellySx += jellyVelSx;
@@ -2096,24 +1626,12 @@
             editorShell.style.setProperty('--win-sx', jellySx.toFixed(4));
             editorShell.style.setProperty('--win-sy', jellySy.toFixed(4));
 
-            const settled =
-                !isDragging &&
-                Math.abs(jellySkewX) < 0.04 &&
-                Math.abs(jellySkewY) < 0.04 &&
-                Math.abs(jellyVelSkewX) < 0.04 &&
-                Math.abs(jellyVelSkewY) < 0.04 &&
-                Math.abs(jellySx - 1) < 0.001 &&
-                Math.abs(jellySy - 1) < 0.001 &&
-                Math.abs(jellyVelSx) < 0.001 &&
-                Math.abs(jellyVelSy) < 0.001;
-
-            if (!settled) {
-                jellyRafId = requestAnimationFrame(animateJelly);
-            } else {
+            const settled = !isDragging && Math.abs(jellySkewX) < 0.04 && Math.abs(jellySkewY) < 0.04 && Math.abs(jellyVelSkewX) < 0.04 && Math.abs(jellyVelSkewY) < 0.04 && Math.abs(jellySx - 1) < 0.001 && Math.abs(jellySy - 1) < 0.001 && Math.abs(jellyVelSx) < 0.001 && Math.abs(jellyVelSy) < 0.001;
+            if (!settled) jellyRafId = requestAnimationFrame(animateJelly);
+            else {
                 jellyRafId = null;
-                jellySkewX = jellySkewY = 0;
-                jellyVelSkewX = jellyVelSkewY = 0;
-                jellySx = jellySy = 1;
+                jellySkewX = jellySkewY = jellyVelSkewX = jellyVelSkewY = jellyTargetSkewX = jellyTargetSkewY = 0;
+                jellySx = jellySy = jellyTargetSx = jellyTargetSy = 1;
                 jellyVelSx = jellyVelSy = 0;
                 editorShell.style.setProperty('--win-skew-x', '0deg');
                 editorShell.style.setProperty('--win-skew-y', '0deg');
@@ -2128,12 +1646,9 @@
                 cancelAnimationFrame(jellyRafId);
                 jellyRafId = null;
             }
-            jellySkewX = jellySkewY = 0;
-            jellyVelSkewX = jellyVelSkewY = 0;
-            jellyTargetSkewX = jellyTargetSkewY = 0;
-            jellySx = jellySy = 1;
+            jellySkewX = jellySkewY = jellyVelSkewX = jellyVelSkewY = jellyTargetSkewX = jellyTargetSkewY = 0;
+            jellySx = jellySy = jellyTargetSx = jellyTargetSy = 1;
             jellyVelSx = jellyVelSy = 0;
-            jellyTargetSx = jellyTargetSy = 1;
             editorShell.style.setProperty('--win-skew-x', '0deg');
             editorShell.style.setProperty('--win-skew-y', '0deg');
             editorShell.style.setProperty('--win-sx', '1');
@@ -2148,29 +1663,26 @@
         }
 
         function pulseRestoreTab() {
-            if (prefersReducedMotion) return;
-            windowRestoreTab.classList.remove('is-receiving');
-            void windowRestoreTab.offsetWidth;
-            windowRestoreTab.classList.add('is-receiving');
+            if (!prefersReducedMotion) {
+                windowRestoreTab.classList.remove('is-receiving');
+                void windowRestoreTab.offsetWidth;
+                windowRestoreTab.classList.add('is-receiving');
+            }
         }
 
         function bounceCmdIcon() {
-            if (prefersReducedMotion) return;
-            desktopCmd.classList.remove('is-bouncing');
-            void desktopCmd.offsetWidth;
-            desktopCmd.classList.add('is-bouncing');
+            if (!prefersReducedMotion) {
+                desktopCmd.classList.remove('is-bouncing');
+                void desktopCmd.offsetWidth;
+                desktopCmd.classList.add('is-bouncing');
+            }
         }
 
-        // Remove classes de entrada para nunca travar o transform depois do animationend
         editorShell.addEventListener('animationend', (e) => {
             if (e.target !== editorShell) return;
-            if (e.animationName === 'windowGenieRestore') {
-                editorShell.classList.remove('is-restoring');
-            } else if (e.animationName === 'windowJellyOpen') {
-                editorShell.classList.remove('is-reopening');
-            } else if (e.animationName === 'windowNudge') {
-                editorShell.classList.remove('is-nudging');
-            }
+            if (e.animationName === 'windowGenieRestore') editorShell.classList.remove('is-restoring');
+            else if (e.animationName === 'windowJellyOpen') editorShell.classList.remove('is-reopening');
+            else if (e.animationName === 'windowNudge') editorShell.classList.remove('is-nudging');
         });
 
         function closeWindow() {
@@ -2187,10 +1699,7 @@
             editorShell.inert = true;
             desktopCmd.dataset.windowActive = 'false';
             setRestoreTabVisible(false);
-
-            closeResetTimer = setTimeout(() => {
-                if (winState === 'closed') applyWinPos(0, 0);
-            }, 430);
+            closeResetTimer = setTimeout(() => { if (winState === 'closed') applyWinPos(0, 0); }, 430);
         }
 
         function minimizeWindow() {
@@ -2207,18 +1716,12 @@
             editorShell.inert = true;
             desktopCmd.dataset.windowActive = 'true';
             setRestoreTabVisible(true);
-
-            setTimeout(() => {
-                if (winState === 'minimized') pulseRestoreTab();
-            }, prefersReducedMotion ? 0 : 400);
+            setTimeout(() => { if (winState === 'minimized') pulseRestoreTab(); }, prefersReducedMotion ? 0 : 400);
         }
 
         function restoreWindow() {
             clearTimeout(closeResetTimer);
-            if (activeDocKey) {
-                setDocState(null, true);
-            }
-
+            if (activeDocKey) setDocState(null, true);
             if (winState === 'open') {
                 if (!prefersReducedMotion) {
                     editorShell.classList.remove('is-nudging');
@@ -2227,11 +1730,9 @@
                 }
                 return;
             }
-
             const wasMinimized = winState === 'minimized';
             setRestoreTabVisible(false);
             if (!wasMinimized) bounceCmdIcon();
-
             winState = 'open';
             editorShell.inert = false;
             editorShell.setAttribute('aria-hidden', 'false');
@@ -2257,29 +1758,13 @@
         winExpBtn.addEventListener('click', toggleExpandWindow);
         desktopCmd.addEventListener('click', restoreWindow);
         windowRestoreTab.addEventListener('click', restoreWindow);
+        desktopCv.addEventListener('click', (e) => { e.preventDefault(); setDocState(activeDocKey === 'cv' ? null : 'cv', true); });
+        desktopPortfolio.addEventListener('click', (e) => { e.preventDefault(); setDocState(activeDocKey === 'portfolio' ? null : 'portfolio', true); });
 
-        desktopCv.addEventListener('click', (e) => {
-            e.preventDefault();
-            setDocState(activeDocKey === 'cv' ? null : 'cv', true);
-        });
-
-        desktopPortfolio.addEventListener('click', (e) => {
-            e.preventDefault();
-            setDocState(activeDocKey === 'portfolio' ? null : 'portfolio', true);
-        });
-
-        // Arraste suave com física gelatina contido dentro do frame esquerdo
-        let isDragging = false;
-        let dragPointerId = null;
-        let dragStartX = 0;
-        let dragStartY = 0;
-        let originWinX = 0;
-        let originWinY = 0;
+        let dragPointerId = null, dragStartX = 0, dragStartY = 0, originWinX = 0, originWinY = 0;
 
         dragHandle.addEventListener('pointerdown', (e) => {
-            if (e.button !== 0 || e.target.closest('button')) return;
-            if (window.innerWidth <= 768 || winExpanded || winState !== 'open') return;
-
+            if (e.button !== 0 || e.target.closest('button') || window.innerWidth <= 768 || winExpanded || winState !== 'open') return;
             resetWinTilt();
             editorShell.classList.remove('is-restoring', 'is-reopening', 'is-nudging');
             isDragging = true;
@@ -2291,7 +1776,6 @@
             lastDragX = winX;
             lastDragY = winY;
             lastDragTime = performance.now();
-
             editorShell.classList.add('is-dragging');
             if (!prefersReducedMotion) editorShell.classList.add('is-jelly-active');
             dragHandle.setPointerCapture(e.pointerId);
@@ -2299,23 +1783,14 @@
 
         dragHandle.addEventListener('pointermove', (e) => {
             if (!isDragging || e.pointerId !== dragPointerId) return;
-            const next = clampWinPos(
-                originWinX + (e.clientX - dragStartX),
-                originWinY + (e.clientY - dragStartY)
-            );
+            const next = clampWinPos(originWinX + (e.clientX - dragStartX), originWinY + (e.clientY - dragStartY));
             applyWinPos(next.x, next.y);
-
             if (!prefersReducedMotion) {
-                const now = performance.now();
-                const dt = Math.max(8, now - lastDragTime);
-                const vx = (next.x - lastDragX) / dt;
-                const vy = (next.y - lastDragY) / dt;
-                const speed = Math.hypot(vx, vy);
-                const stretch = Math.min(speed * 0.015, 0.022);
-
+                const now = performance.now(), dt = Math.max(8, now - lastDragTime);
+                const vx = (next.x - lastDragX) / dt, vy = (next.y - lastDragY) / dt;
+                const stretch = Math.min(Math.hypot(vx, vy) * 0.015, 0.022);
                 jellyTargetSkewX = clampNum(-vx * 2.4, -3.8, 3.8);
                 jellyTargetSkewY = clampNum(-vy * 1.1, -1.6, 1.6);
-
                 if (Math.abs(vx) >= Math.abs(vy)) {
                     jellyTargetSx = 1 + stretch;
                     jellyTargetSy = 1 - stretch * 0.85;
@@ -2323,11 +1798,9 @@
                     jellyTargetSy = 1 + stretch;
                     jellyTargetSx = 1 - stretch * 0.85;
                 }
-
                 lastDragX = next.x;
                 lastDragY = next.y;
                 lastDragTime = now;
-
                 if (!jellyRafId) jellyRafId = requestAnimationFrame(animateJelly);
             }
         });
@@ -2338,7 +1811,6 @@
             dragPointerId = null;
             winHoverRect = null;
             editorShell.classList.remove('is-dragging');
-
             if (!prefersReducedMotion) {
                 editorShell.classList.add('is-jelly-active');
                 if (!jellyRafId) jellyRafId = requestAnimationFrame(animateJelly);
@@ -2349,11 +1821,7 @@
 
         dragHandle.addEventListener('pointerup', endDrag);
         dragHandle.addEventListener('pointercancel', endDrag);
-
-        dragHandle.addEventListener('dblclick', (e) => {
-            if (e.target.closest('button')) return;
-            toggleExpandWindow();
-        });
+        dragHandle.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) toggleExpandWindow(); });
 
         window.addEventListener('resize', () => {
             winHoverRect = null;
@@ -2369,130 +1837,95 @@
             }
         }, { passive: true });
 
-        // Pré-carregamento inteligente apenas por intenção do usuário (menu + desktop)
-        [
-            [portfolioBtn, 'portfolio'],
-            [desktopPortfolio, 'portfolio'],
-            [resumeBtn, 'cv'],
-            [desktopCv, 'cv']
-        ].forEach(([btn, key]) => {
+        [[portfolioBtn, 'portfolio'], [desktopPortfolio, 'portfolio'], [resumeBtn, 'cv'], [desktopCv, 'cv']].forEach(([btn, key]) => {
             btn.addEventListener('pointerenter', () => warmUpDoc(key), { once: true, passive: true });
             btn.addEventListener('focus', () => warmUpDoc(key), { once: true });
         });
 
-        window.addEventListener('popstate', () => {
-            setDocState(docFromPathname(window.location.pathname), false);
-        });
-
+        window.addEventListener('popstate', () => setDocState(docFromPathname(window.location.pathname), false));
         const initialDoc = docFromPathname(window.location.pathname);
-        if (initialDoc) {
-            setDocState(initialDoc, false);
-        }
+        if (initialDoc) setDocState(initialDoc, false);
     </script>
-<!-- Cole este bloco inteiro logo antes de </body> -->
-<style>
-    /* 1. Sem gelatina: trava as distorções que o script antigo aplica no arraste */
-    .editor-shell {
-        --win-skew-x: 0deg !important;
-        --win-skew-y: 0deg !important;
-        --win-sx: 1 !important;
-        --win-sy: 1 !important;
-    }
 
-    /* 2. Paralaxe: cada camada se desloca conforme a sua "profundidade".
-          Usa `translate`, que não briga com as animações em `transform`. */
-    @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-        .ambient-bg .orb { translate: calc(var(--tx, 0) * -22px) calc(var(--ty, 0) * -22px); }
-        .desktop-icon    { translate: calc(var(--tx, 0) * 8px)   calc(var(--ty, 0) * 8px); }
-        .desktop-icon[data-pos="cv"],
-        .desktop-icon[data-pos="portfolio"] { translate: calc(var(--tx, 0) * 14px) calc(var(--ty, 0) * 14px); }
-        .editor-shell, .pdf-toolbar { translate: calc(var(--tx, 0) * 6px) calc(var(--ty, 0) * 6px); }
-        .card-enter, .restore-tab   { translate: calc(var(--tx, 0) * 10px) calc(var(--ty, 0) * 8px); }
-    }
-</style>
+    <!-- Giroscópio mobile isolado (sem conflito com o arraste desktop) -->
+    <script>
+    (() => {
+        const toque = matchMedia('(hover: none) and (pointer: coarse)').matches;
+        const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!toque || menosMovimento || !window.DeviceOrientationEvent) return;
 
-<script>
-(() => {
-    const toque = matchMedia('(hover: none) and (pointer: coarse)').matches;
-    const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!toque || menosMovimento || !window.DeviceOrientationEvent) return;
+        const root = document.documentElement;
+        const editor = document.getElementById('editor-shell');
+        const card = document.getElementById('interactive-card');
+        const glare = card.querySelector('.card-glare');
+        const limitar = (v) => Math.max(-1, Math.min(1, v));
 
-    const root = document.documentElement;
-    const editor = document.getElementById('editor-shell');
-    const card = document.getElementById('interactive-card');
-    const glare = card.querySelector('.card-glare');
-    const limitar = (v) => Math.max(-1, Math.min(1, v));
+        let base = null, alvoX = 0, alvoY = 0, x = 0, y = 0, quadro = null, ativo = false;
 
-    let base = null;           // posição em que a pessoa segura o celular
-    let alvoX = 0, alvoY = 0;
-    let x = 0, y = 0;
-    let quadro = null;
+        function desenhar() {
+            x += (alvoX - x) * 0.1;
+            y += (alvoY - y) * 0.1;
 
-    function desenhar() {
-        x += (alvoX - x) * 0.1;
-        y += (alvoY - y) * 0.1;
+            root.style.setProperty('--tx', x.toFixed(3));
+            root.style.setProperty('--ty', y.toFixed(3));
 
-        root.style.setProperty('--tx', x.toFixed(3));
-        root.style.setProperty('--ty', y.toFixed(3));
+            card.style.transform = `rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg)`;
+            glare.style.setProperty('--glare-o', '0.8');
+            glare.style.setProperty('--mx', `${50 + x * 40}%`);
+            glare.style.setProperty('--my', `${30 + y * 30}%`);
 
-        // Inclinação 3D do menu e reflexo de luz
-        card.style.transform = `rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg)`;
-        glare.style.setProperty('--glare-o', '0.8');
-        glare.style.setProperty('--mx', `${50 + x * 40}%`);
-        glare.style.setProperty('--my', `${30 + y * 30}%`);
+            const livre = !document.body.classList.contains('doc-open') &&
+                          !editor.classList.contains('is-minimized') &&
+                          !editor.classList.contains('is-closed');
+            editor.classList.toggle('is-tilting', livre);
+            editor.style.setProperty('--win-rx', `${livre ? (-y * 4).toFixed(2) : 0}deg`);
+            editor.style.setProperty('--win-ry', `${livre ? (x * 4).toFixed(2) : 0}deg`);
 
-        // Inclinação da janela (pausada com um PDF aberto)
-        const livre = !document.body.classList.contains('doc-open');
-        editor.classList.toggle('is-tilting', livre);
-        editor.style.setProperty('--win-rx', `${livre ? (-y * 4).toFixed(2) : 0}deg`);
-        editor.style.setProperty('--win-ry', `${livre ? (x * 4).toFixed(2) : 0}deg`);
-
-        const parado = Math.abs(alvoX - x) < 0.002 && Math.abs(alvoY - y) < 0.002;
-        quadro = parado ? null : requestAnimationFrame(desenhar);
-    }
-
-    function aoMover({ beta, gamma }) {
-        if (beta === null || gamma === null) return;
-
-        // Ajusta os eixos quando o celular está deitado
-        const angulo = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
-        const [h, v] = angulo === 90 ? [beta, -gamma]
-                     : angulo === 270 ? [-beta, gamma]
-                     : angulo === 180 ? [-gamma, -beta]
-                     : [gamma, beta];
-
-        // Recalibra ao girar a tela ou em saltos bruscos do sensor
-        if (!base || base.angulo !== angulo || Math.abs(h - base.h) > 90 || Math.abs(v - base.v) > 90) {
-            base = { h, v, angulo };
+            const parado = Math.abs(alvoX - x) < 0.002 && Math.abs(alvoY - y) < 0.002;
+            quadro = parado ? null : requestAnimationFrame(desenhar);
         }
 
-        // O centro acompanha devagar a forma como a pessoa segura o aparelho
-        base.h += (h - base.h) * 0.01;
-        base.v += (v - base.v) * 0.01;
+        function aoMover({ beta, gamma }) {
+            if (beta === null || gamma === null) return;
+            const angulo = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
+            const [h, v] = angulo === 90 ? [beta, -gamma]
+                         : angulo === 270 ? [-beta, gamma]
+                         : angulo === 180 ? [-gamma, -beta]
+                         : [gamma, beta];
 
-        alvoX = limitar((h - base.h) / 18);
-        alvoY = limitar((v - base.v) / 18);
-        if (!quadro) quadro = requestAnimationFrame(desenhar);
-    }
+            if (!base || base.angulo !== angulo || Math.abs(h - base.h) > 90 || Math.abs(v - base.v) > 90) {
+                base = { h, v, angulo };
+            }
+            base.h += (h - base.h) * 0.01;
+            base.v += (v - base.v) * 0.01;
 
-    const ligar = () => window.addEventListener('deviceorientation', aoMover, { passive: true });
+            alvoX = limitar((h - base.h) / 18);
+            alvoY = limitar((v - base.v) / 18);
+            if (!quadro) quadro = requestAnimationFrame(desenhar);
+        }
 
-    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-        // iPhone e iPad: a permissão só pode ser pedida depois de um toque
-        const pedir = () => {
-            DeviceOrientationEvent.requestPermission()
-                .then((resposta) => {
-                    document.removeEventListener('click', pedir, true);
-                    if (resposta === 'granted') ligar();
-                })
-                .catch(() => {}); // tenta de novo no próximo toque
+        const ligar = () => {
+            if (ativo) return;
+            ativo = true;
+            window.addEventListener('deviceorientation', aoMover, { passive: true });
         };
-        document.addEventListener('click', pedir, true);
-    } else {
-        ligar();
-    }
-})();
-</script>
 
+        if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const pedir = () => {
+                DeviceOrientationEvent.requestPermission()
+                    .then((resposta) => {
+                        if (resposta === 'granted') {
+                            document.removeEventListener('pointerdown', pedir, true);
+                            ligar();
+                        }
+                    })
+                    .catch(() => {});
+            };
+            document.addEventListener('pointerdown', pedir, true);
+        } else {
+            ligar();
+        }
+    })();
+    </script>
 </body>
 </html>
