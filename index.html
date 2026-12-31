@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>mariobruno.dev // Code Mode 💻</title>
+
+    <!-- Prefetch silencioso dos PDFs hospedados no GitHub -->
+    <link rel="prefetch" href="/portfolio.pdf" as="fetch" crossorigin="anonymous">
+    <link rel="prefetch" href="/cv.pdf" as="fetch" crossorigin="anonymous">
+
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Fira Code', 'Courier New', monospace; }
         
@@ -155,13 +160,13 @@
             padding: 20px;
         }
 
-        /* ESTADO ATIVO: Portfólio aberto */
-        body.portfolio-open .editor {
+        /* ESTADO ATIVO: Documento aberto */
+        body.doc-open .editor {
             opacity: 0.12;
             transform: translateX(-30px) scale(0.98);
         }
 
-        body.portfolio-open .pdf-drawer {
+        body.doc-open .pdf-drawer {
             transform: translateX(0);
             opacity: 1;
             pointer-events: auto;
@@ -292,15 +297,15 @@
                 height: 58vh;
             }
 
-            body.portfolio-open .left-panel {
+            body.doc-open .left-panel {
                 min-height: 70vh;
             }
 
-            body.portfolio-open .editor {
+            body.doc-open .editor {
                 transform: translateY(-20px) scale(0.98);
             }
 
-            body.portfolio-open .pdf-drawer {
+            body.doc-open .pdf-drawer {
                 transform: translateY(0);
             }
             
@@ -339,20 +344,18 @@
             <div class="pdf-toolbar">
                 <div class="pdf-badge">
                     <span class="pdf-dot"></span>
-                    <span>portfolio.pdf</span>
+                    <span id="pdf-label">portfolio.pdf</span>
                 </div>
                 <div class="pdf-actions">
                     <a id="pdf-external-link" class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF</a>
                     <button id="pdf-close-btn" class="pdf-action-btn" type="button">Fechar</button>
                 </div>
             </div>
-            <div class="pdf-stage" id="pdf-stage" data-pdf-url="/portfolio.pdf">
-                <div id="pdf-viewer">
-                    <div class="pdf-status" id="pdf-status">Carregando portfólio...</div>
-                </div>
+            <div class="pdf-stage" id="pdf-stage">
+                <div id="pdf-viewer"></div>
                 <div class="pdf-fallback" id="pdf-fallback" style="display: none;">
-                    Não foi possível carregar <code>/portfolio.pdf</code> no painel.<br><br>
-                    <a class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF em nova aba</a>
+                    Não foi possível carregar o PDF no painel.<br><br>
+                    <a id="pdf-fallback-link" class="pdf-action-btn" href="/portfolio.pdf" target="_blank" rel="noopener noreferrer">Abrir PDF em nova aba</a>
                 </div>
             </div>
         </div>
@@ -365,7 +368,7 @@
             <p id="card-description">Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨</p>
             
             <div class="btn-group">
-                <a href="https://canva.link/ok3sdg778nz5tbn" target="_blank" rel="noopener noreferrer" class="btn">Currículo</a>
+                <a href="/cv" id="resume-btn" class="btn">Currículo</a>
                 <a href="/portfolio" id="portfolio-btn" class="btn">Portfólio</a>
                 <a href="mailto:hello@mariobruno.dev" class="btn">Me mande um e-mail</a>
             </div>
@@ -375,12 +378,37 @@
     <script>
         const card = document.getElementById('interactive-card');
         const portfolioBtn = document.getElementById('portfolio-btn');
+        const resumeBtn = document.getElementById('resume-btn');
         const pdfCloseBtn = document.getElementById('pdf-close-btn');
+        const pdfLabel = document.getElementById('pdf-label');
+        const pdfExternalLink = document.getElementById('pdf-external-link');
+        const pdfFallbackLink = document.getElementById('pdf-fallback-link');
         const cardDescription = document.getElementById('card-description');
         const pdfDrawer = document.getElementById('pdf-drawer');
 
+        const DOCS = {
+            portfolio: {
+                key: 'portfolio',
+                path: '/portfolio',
+                pdfUrl: '/portfolio.pdf',
+                fileName: 'portfolio.pdf',
+                title: 'mariobruno.dev/portfolio',
+                text: 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨',
+                btnLabel: 'Fechar Portfólio'
+            },
+            cv: {
+                key: 'cv',
+                path: '/cv',
+                pdfUrl: '/cv.pdf',
+                fileName: 'cv.pdf',
+                title: 'mariobruno.dev/cv',
+                text: 'Currículo — Mario Bruno Silva de Paula',
+                btnLabel: 'Fechar Currículo'
+            }
+        };
+
         const TEXTO_INICIAL = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
-        const TEXTO_PORTFOLIO = 'Estou aprendendo a codar e desenhar um portfólio. Em breve, a versão final estará online! 🚀✨';
+        let activeDocKey = null;
 
         card.addEventListener('mousemove', (e) => {
             const rect = card.getBoundingClientRect();
@@ -417,43 +445,88 @@
             } catch (_) {}
         }
 
-        function definirEstadoPortfolio(abrir, deveAtualizarUrl = true) {
-            if (abrir) {
-                document.body.classList.add('portfolio-open');
-                pdfDrawer.setAttribute('aria-hidden', 'false');
-                portfolioBtn.textContent = 'Fechar Portfólio';
-                trocarTexto(TEXTO_PORTFOLIO);
-                document.title = 'mariobruno.dev/portfolio';
-                window.dispatchEvent(new Event('portfolio:open'));
+        function syncButtons() {
+            portfolioBtn.textContent = activeDocKey === 'portfolio' ? DOCS.portfolio.btnLabel : 'Portfólio';
+            resumeBtn.textContent = activeDocKey === 'cv' ? DOCS.cv.btnLabel : 'Currículo';
+        }
 
-                if (deveAtualizarUrl) atualizarUrl('/portfolio', { portfolio: true });
+        function definirEstadoDoc(docKey, deveAtualizarUrl = true) {
+            if (docKey && DOCS[docKey]) {
+                const doc = DOCS[docKey];
+                const changed = activeDocKey !== docKey;
+                activeDocKey = docKey;
+
+                pdfLabel.textContent = doc.fileName;
+                pdfExternalLink.href = doc.pdfUrl;
+                pdfFallbackLink.href = doc.pdfUrl;
+
+                document.body.classList.add('doc-open');
+                pdfDrawer.setAttribute('aria-hidden', 'false');
+                syncButtons();
+                trocarTexto(doc.text);
+                document.title = doc.title;
+
+                if (changed) {
+                    window.dispatchEvent(new CustomEvent('doc:open', { detail: doc }));
+                }
+                if (deveAtualizarUrl) atualizarUrl(doc.path, { doc: docKey });
             } else {
-                document.body.classList.remove('portfolio-open');
+                activeDocKey = null;
+                document.body.classList.remove('doc-open');
                 pdfDrawer.setAttribute('aria-hidden', 'true');
-                portfolioBtn.textContent = 'Portfólio';
+                syncButtons();
                 trocarTexto(TEXTO_INICIAL);
                 document.title = 'mariobruno.dev // Code Mode 💻';
 
-                if (deveAtualizarUrl) atualizarUrl('/', { portfolio: false });
+                if (deveAtualizarUrl) atualizarUrl('/', { doc: null });
             }
+        }
+
+        function docFromPathname(pathname) {
+            if (pathname === '/portfolio') return 'portfolio';
+            if (pathname === '/cv') return 'cv';
+            return null;
         }
 
         portfolioBtn.addEventListener('click', (e) => {
             e.preventDefault();
-            const jaAberto = document.body.classList.contains('portfolio-open');
-            definirEstadoPortfolio(!jaAberto, true);
+            definirEstadoDoc(activeDocKey === 'portfolio' ? null : 'portfolio', true);
+        });
+
+        resumeBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            definirEstadoDoc(activeDocKey === 'cv' ? null : 'cv', true);
         });
 
         pdfCloseBtn.addEventListener('click', () => {
-            definirEstadoPortfolio(false, true);
+            definirEstadoDoc(null, true);
         });
 
         window.addEventListener('popstate', () => {
-            definirEstadoPortfolio(window.location.pathname === '/portfolio', false);
+            definirEstadoDoc(docFromPathname(window.location.pathname), false);
         });
 
-        if (window.location.pathname === '/portfolio') {
-            definirEstadoPortfolio(true, false);
+        function iniciarPreCarregamentoSilencioso() {
+            if (navigator.connection?.saveData || window.location.protocol === 'file:') return;
+
+            const run = () => {
+                fetch('/portfolio.pdf', { cache: 'force-cache' }).catch(() => {});
+                fetch('/cv.pdf', { cache: 'force-cache' }).catch(() => {});
+                window.dispatchEvent(new CustomEvent('doc:prefetch', { detail: ['portfolio', 'cv'] }));
+            };
+
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(run, { timeout: 2500 });
+            } else {
+                setTimeout(run, 1200);
+            }
+        }
+
+        window.addEventListener('load', iniciarPreCarregamentoSilencioso, { once: true });
+
+        const initialDoc = docFromPathname(window.location.pathname);
+        if (initialDoc) {
+            definirEstadoDoc(initialDoc, false);
         }
     </script>
 
@@ -461,35 +534,70 @@
         import * as pdfjsLib from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs';
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
 
-        const stage = document.getElementById('pdf-stage');
         const viewer = document.getElementById('pdf-viewer');
-        const statusEl = document.getElementById('pdf-status');
         const fallbackEl = document.getElementById('pdf-fallback');
-        const pdfUrl = new URL(stage.dataset.pdfUrl || '/portfolio.pdf', window.location.origin).href;
+        const fallbackLink = document.getElementById('pdf-fallback-link');
 
-        let carregando = false;
-        let carregado = false;
+        const docPromises = new Map();
+        const renderedContainers = new Map();
+        const renderingKeys = new Set();
 
-        function mostrarFallbackIframe() {
-            viewer.style.display = 'none';
-            fallbackEl.style.display = 'block';
-            const frame = document.createElement('iframe');
-            frame.src = pdfUrl;
-            frame.title = 'Portfólio - Mario Bruno';
-            frame.style.cssText = 'width:100%;height:72vh;border:none;border-radius:12px;margin-top:12px;background:#141923;';
-            fallbackEl.appendChild(frame);
+        function obterDocumento(key, pdfUrl) {
+            const fullUrl = new URL(pdfUrl, window.location.origin).href;
+            if (!docPromises.has(key)) {
+                const promise = pdfjsLib.getDocument(fullUrl).promise.catch((err) => {
+                    docPromises.delete(key);
+                    throw err;
+                });
+                docPromises.set(key, promise);
+            }
+            return docPromises.get(key);
         }
 
-        async function renderizarPdf() {
-            if (carregado || carregando) return;
-            carregando = true;
+        function mostrarFallbackIframe(pdfUrl) {
+            const fullUrl = new URL(pdfUrl, window.location.origin).href;
+            viewer.style.display = 'none';
+            fallbackEl.style.display = 'block';
+            fallbackLink.href = fullUrl;
+
+            let frame = fallbackEl.querySelector('iframe');
+            if (!frame) {
+                frame = document.createElement('iframe');
+                frame.title = 'Visualizador PDF';
+                frame.style.cssText = 'width:100%;height:72vh;border:none;border-radius:12px;margin-top:12px;background:#141923;';
+                fallbackEl.appendChild(frame);
+            }
+            frame.src = fullUrl;
+        }
+
+        async function mostrarDocumento(doc) {
+            const { key, pdfUrl } = doc;
+            fallbackEl.style.display = 'none';
+            viewer.style.display = 'flex';
+
+            for (const [k, el] of renderedContainers.entries()) {
+                el.style.display = k === key ? 'flex' : 'none';
+            }
+
+            if (renderedContainers.has(key) || renderingKeys.has(key)) return;
+            renderingKeys.add(key);
+
+            const container = document.createElement('div');
+            container.style.cssText = 'width:100%;display:flex;flex-direction:column;gap:14px;align-items:center;';
+
+            const status = document.createElement('div');
+            status.className = 'pdf-status';
+            status.textContent = `Carregando ${doc.fileName}...`;
+            container.appendChild(status);
+            viewer.appendChild(container);
+            renderedContainers.set(key, container);
 
             try {
-                const doc = await pdfjsLib.getDocument(pdfUrl).promise;
-                statusEl.remove();
+                const pdfDoc = await obterDocumento(key, pdfUrl);
+                status.remove();
 
-                for (let i = 1; i <= doc.numPages; i++) {
-                    const page = await doc.getPage(i);
+                for (let i = 1; i <= pdfDoc.numPages; i++) {
+                    const page = await pdfDoc.getPage(i);
                     const widthDisponivel = Math.max(260, viewer.clientWidth - 24);
                     const base = page.getViewport({ scale: 1 });
                     const scale = widthDisponivel / base.width;
@@ -501,20 +609,35 @@
                     canvas.style.cssText = 'width:100%;max-width:860px;height:auto;border-radius:12px;box-shadow:0 16px 40px rgba(0,0,0,0.45);';
 
                     await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-                    viewer.appendChild(canvas);
+                    container.appendChild(canvas);
                 }
-                carregado = true;
             } catch (err) {
-                console.error('Falha ao renderizar PDF via PDF.js:', err);
-                mostrarFallbackIframe();
+                console.error(`Falha ao renderizar ${pdfUrl}:`, err);
+                renderedContainers.delete(key);
+                container.remove();
+                mostrarFallbackIframe(pdfUrl);
             } finally {
-                carregando = false;
+                renderingKeys.delete(key);
             }
         }
 
-        window.addEventListener('portfolio:open', renderizarPdf);
-        if (document.body.classList.contains('portfolio-open')) {
-            renderizarPdf();
+        window.addEventListener('doc:open', (e) => {
+            mostrarDocumento(e.detail);
+        });
+
+        window.addEventListener('doc:prefetch', (e) => {
+            const keys = e.detail || [];
+            if (keys.includes('portfolio')) obterDocumento('portfolio', '/portfolio.pdf').catch(() => {});
+            if (keys.includes('cv')) obterDocumento('cv', '/cv.pdf').catch(() => {});
+        }, { once: true });
+
+        if (document.body.classList.contains('doc-open')) {
+            const key = window.location.pathname === '/cv' ? 'cv' : 'portfolio';
+            const map = {
+                portfolio: { key: 'portfolio', pdfUrl: '/portfolio.pdf', fileName: 'portfolio.pdf' },
+                cv: { key: 'cv', pdfUrl: '/cv.pdf', fileName: 'cv.pdf' }
+            };
+            mostrarDocumento(map[key]);
         }
     </script>
 </body>
