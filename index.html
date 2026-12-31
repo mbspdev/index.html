@@ -2389,5 +2389,110 @@
             setDocState(initialDoc, false);
         }
     </script>
+<!-- Cole este bloco inteiro logo antes de </body> -->
+<style>
+    /* 1. Sem gelatina: trava as distorções que o script antigo aplica no arraste */
+    .editor-shell {
+        --win-skew-x: 0deg !important;
+        --win-skew-y: 0deg !important;
+        --win-sx: 1 !important;
+        --win-sy: 1 !important;
+    }
+
+    /* 2. Paralaxe: cada camada se desloca conforme a sua "profundidade".
+          Usa `translate`, que não briga com as animações em `transform`. */
+    @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
+        .ambient-bg .orb { translate: calc(var(--tx, 0) * -22px) calc(var(--ty, 0) * -22px); }
+        .desktop-icon    { translate: calc(var(--tx, 0) * 8px)   calc(var(--ty, 0) * 8px); }
+        .desktop-icon[data-pos="cv"],
+        .desktop-icon[data-pos="portfolio"] { translate: calc(var(--tx, 0) * 14px) calc(var(--ty, 0) * 14px); }
+        .editor-shell, .pdf-toolbar { translate: calc(var(--tx, 0) * 6px) calc(var(--ty, 0) * 6px); }
+        .card-enter, .restore-tab   { translate: calc(var(--tx, 0) * 10px) calc(var(--ty, 0) * 8px); }
+    }
+</style>
+
+<script>
+(() => {
+    const toque = matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const menosMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!toque || menosMovimento || !window.DeviceOrientationEvent) return;
+
+    const root = document.documentElement;
+    const editor = document.getElementById('editor-shell');
+    const card = document.getElementById('interactive-card');
+    const glare = card.querySelector('.card-glare');
+    const limitar = (v) => Math.max(-1, Math.min(1, v));
+
+    let base = null;           // posição em que a pessoa segura o celular
+    let alvoX = 0, alvoY = 0;
+    let x = 0, y = 0;
+    let quadro = null;
+
+    function desenhar() {
+        x += (alvoX - x) * 0.1;
+        y += (alvoY - y) * 0.1;
+
+        root.style.setProperty('--tx', x.toFixed(3));
+        root.style.setProperty('--ty', y.toFixed(3));
+
+        // Inclinação 3D do menu e reflexo de luz
+        card.style.transform = `rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg)`;
+        glare.style.setProperty('--glare-o', '0.8');
+        glare.style.setProperty('--mx', `${50 + x * 40}%`);
+        glare.style.setProperty('--my', `${30 + y * 30}%`);
+
+        // Inclinação da janela (pausada com um PDF aberto)
+        const livre = !document.body.classList.contains('doc-open');
+        editor.classList.toggle('is-tilting', livre);
+        editor.style.setProperty('--win-rx', `${livre ? (-y * 4).toFixed(2) : 0}deg`);
+        editor.style.setProperty('--win-ry', `${livre ? (x * 4).toFixed(2) : 0}deg`);
+
+        const parado = Math.abs(alvoX - x) < 0.002 && Math.abs(alvoY - y) < 0.002;
+        quadro = parado ? null : requestAnimationFrame(desenhar);
+    }
+
+    function aoMover({ beta, gamma }) {
+        if (beta === null || gamma === null) return;
+
+        // Ajusta os eixos quando o celular está deitado
+        const angulo = ((screen.orientation?.angle ?? window.orientation ?? 0) + 360) % 360;
+        const [h, v] = angulo === 90 ? [beta, -gamma]
+                     : angulo === 270 ? [-beta, gamma]
+                     : angulo === 180 ? [-gamma, -beta]
+                     : [gamma, beta];
+
+        // Recalibra ao girar a tela ou em saltos bruscos do sensor
+        if (!base || base.angulo !== angulo || Math.abs(h - base.h) > 90 || Math.abs(v - base.v) > 90) {
+            base = { h, v, angulo };
+        }
+
+        // O centro acompanha devagar a forma como a pessoa segura o aparelho
+        base.h += (h - base.h) * 0.01;
+        base.v += (v - base.v) * 0.01;
+
+        alvoX = limitar((h - base.h) / 18);
+        alvoY = limitar((v - base.v) / 18);
+        if (!quadro) quadro = requestAnimationFrame(desenhar);
+    }
+
+    const ligar = () => window.addEventListener('deviceorientation', aoMover, { passive: true });
+
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iPhone e iPad: a permissão só pode ser pedida depois de um toque
+        const pedir = () => {
+            DeviceOrientationEvent.requestPermission()
+                .then((resposta) => {
+                    document.removeEventListener('click', pedir, true);
+                    if (resposta === 'granted') ligar();
+                })
+                .catch(() => {}); // tenta de novo no próximo toque
+        };
+        document.addEventListener('click', pedir, true);
+    } else {
+        ligar();
+    }
+})();
+</script>
+
 </body>
 </html>
