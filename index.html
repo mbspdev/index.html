@@ -1754,8 +1754,7 @@
 
         editorShell.addEventListener('animationend', (e) => {
             if (e.target !== editorShell) return;
-            if (e.animationName === 'windowGenieRestore') editorShell.classList.remove('is-restoring');
-            else if (e.animationName === 'windowJellyOpen') editorShell.classList.remove('is-reopening');
+            if (e.animationName === 'windowFadeIn') { editorShell.classList.remove('is-restoring'); editorShell.classList.remove('is-reopening'); }
             else if (e.animationName === 'windowNudge') editorShell.classList.remove('is-nudging');
         });
 
@@ -1781,7 +1780,6 @@
             clearTimeout(closeResetTimer);
             resetWinTilt();
             resetWinJelly();
-            updateGenieVector();
             winState = 'minimized';
             editorShell.classList.remove('is-closed', 'is-restoring', 'is-reopening', 'is-dragging', 'is-nudging');
             void editorShell.offsetWidth;
@@ -2110,6 +2108,18 @@ html[data-theme="light"]{color-scheme:light;--bg-base:#fff;--text-primary:#17202
   -webkit-backdrop-filter:blur(22px) saturate(165%);
   border-color:rgba(255,255,255,.65);
  }
+}
+
+/* Minimizar/restaurar/fechar: só fade suave, sem efeito genie/jelly */
+.editor-shell.is-minimized,.editor-shell.is-closed{animation:windowFadeOut .35s ease forwards}
+.editor-shell.is-restoring,.editor-shell.is-reopening{animation:windowFadeIn .45s var(--ease-drawer) forwards}
+@keyframes windowFadeOut{
+ from{transform:perspective(1400px) translate3d(var(--win-x),var(--win-y),0) scale(1);opacity:1}
+ to{transform:perspective(1400px) translate3d(var(--win-x),calc(var(--win-y) + 10px),0) scale(.985);opacity:0}
+}
+@keyframes windowFadeIn{
+ from{transform:perspective(1400px) translate3d(var(--win-x),calc(var(--win-y) + 12px),0) scale(.985);opacity:0}
+ to{transform:perspective(1400px) translate3d(var(--win-x),var(--win-y),0) scale(1);opacity:1}
 }
 </style>
 
