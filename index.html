@@ -2032,6 +2032,12 @@ html[data-theme="light"]{color-scheme:light;--bg-base:#fff;--text-primary:#17202
  .val-full{display:none}
  .val-short{display:inline}
 }
+
+/* LinkedIn/WhatsApp no mesmo plano 3D dos outros botões:
+   a linha vira grade e os dois botões participam direto dela */
+.btn-group{display:grid;grid-template-columns:1fr 1fr}
+.btn-group>.btn{grid-column:1/-1}
+.btn-row{display:contents}
 </style>
 
 <div class="theme-switch" role="group" aria-label="Tema da página">
